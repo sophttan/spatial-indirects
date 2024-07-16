@@ -83,6 +83,7 @@ plot_data %>%
   scale_color_discrete("Vaccine and infection status") + 
   scale_x_continuous("Months") + 
   scale_y_continuous("Protection against infection", limits=c(0,100), breaks=seq(0,100,20)) 
+
 ggsave(here::here("figures/waning-curves.jpg"), height=4, width = 6)
 
 prediction_data_monthly %>% as.data.frame() %>% dplyr::select(!month_input) %>% write_csv("waning-data/waning-predictions.csv")
