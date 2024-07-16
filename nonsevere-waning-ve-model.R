@@ -62,7 +62,7 @@ summary(nonsevere_model)
 
 
 #Prediction for waning model (monthly timescale)
-new_data_monthly <- expand.grid(num_doses=c("Unvaccinated", "2-dose", "3-dose")%>%as.fac, prior_inf = c(0,1))
+new_data_monthly <- expand.grid(num_doses=c("Unvaccinated", "2-dose", "3-dose")%>%factor(levels=c("Unvaccinated", "2-dose", "3-dose")), prior_inf = c(0,1))
 prediction_data_monthly <- new_data_monthly[rep(seq_len(nrow(new_data_monthly)), 25),] %>% as.data.frame()
 prediction_data_monthly
 prediction_data_monthly$month_input <- rep(log(c(0.5, 1:24)), each = 6)
@@ -74,12 +74,16 @@ prediction_data_monthly$ve_pred <- 1 - exp(preds_monthly)
 
 #Plot curves
 plot_data <- prediction_data_monthly
+plot_data[plot_data$num_doses=="Unvaccinated"&plot_data$prior_inf==0,]$ve_pred <- 0
+plot_data[plot_data$ve_pred<0,]$ve_pred <- 0
 
 plot_data %>% 
-  mutate(prior_inf=as.factor(prior_inf)) %>% 
-  ggplot(aes(months, ve_pred, group=interaction(num_doses, prior_inf), color=num_doses, shape=prior_inf)) + 
-  geom_line() + geom_point() +
-  ylim(0,1)
-
+  mutate(prior_inf=factor(prior_inf, labels=c("no prior infection", "prior infection"))) %>% 
+  ggplot(aes(months, ve_pred*100, group=interaction(num_doses, prior_inf), color=interaction(num_doses, prior_inf, sep =" - "))) + 
+  geom_line() + 
+  scale_color_discrete("Vaccine and infection status") + 
+  scale_x_continuous("Months") + 
+  scale_y_continuous("Protection against infection", limits=c(0,100), breaks=seq(0,100,20)) 
+ggsave(here::here("figures/waning-curves.jpg"))
 
 prediction_data_monthly %>% write_csv("waning-data/waning-predictions.csv")
