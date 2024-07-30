@@ -236,8 +236,8 @@ write_csv(rbind(two_person_final, dorm_person_final), "D:/CCHCS_premium/st/indir
 
 
 #### combine case and control data ####
-cases_final <- read_csv("D:/CCHCS_premium/st/indirects/spatial/cases3-6daybuilding-2moreperson.csv")
-tests_final <- read_csv("D:/CCHCS_premium/st/indirects/spatial/controls3-6daybuilding-2moreperson.csv")
+cases_final <- read_csv("D:/CCHCS_premium/st/indirects/spatial/cases3-6daybuilding-2person.csv")
+tests_final <- read_csv("D:/CCHCS_premium/st/indirects/spatial/controls3-6daybuilding-2person.csv")
 total <- rbind(cases_final %>% mutate(case=1) %>% rename("test.Day"="inf.Day"), 
                tests_final %>% mutate(case=0) %>% select(!ReceivedDate))
 total
@@ -363,4 +363,12 @@ total_vacc_security_demo_risk <- total_vacc_security_demo_risk %>% left_join(vac
                                             dose.roommate-full_vacc.roommate>1~4))
 
 
-write_csv(total_vacc_security_demo_risk, "D:/CCHCS_premium/st/indirects/spatial/case_control_building2moreperson.csv")
+total_vacc_security_demo_risk <- total_vacc_security_demo_risk %>% 
+  mutate(time_since_vacc.roommate = (test.Day-last.vacc.roommate)%>%as.numeric(),
+         time_since_inf.roommate = (test.Day-last.inf.roommate) %>% as.numeric()) 
+
+total_vacc_security_demo_risk <- total_vacc_security_demo_risk %>% ungroup() %>%
+  mutate(time_since_vacc.roommate.scale = (scale(time_since_vacc.roommate, T, T)%>%as.vector())*2,
+         time_since_inf.roommate.scale = (scale(time_since_inf.roommate, T, T)%>%as.vector())*2)
+
+write_csv(total_vacc_security_demo_risk, "D:/CCHCS_premium/st/indirects/spatial/case_control_building2person.csv")
