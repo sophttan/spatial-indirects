@@ -128,3 +128,5 @@ data_with_exposure %>%
   ggplot(aes(month, mean_protection, group=month)) + geom_boxplot() +
   scale_x_date("Month", breaks = "1 month", date_labels = "%b %y") +
   scale_y_continuous("Average dorm protection against SARS-CoV-2 infection")
+
+data_with_exposure %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_withexposure.csv")
