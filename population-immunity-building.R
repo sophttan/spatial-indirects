@@ -26,8 +26,11 @@ housing
 roommate_data <- data %>% select(group, id, ResidentId, test.Day, Institution, BuildingId, RoomId)
 roommate_data
 
-roommate_data1 <- roommate_data %>% filter(group<=2000)
-roommate_data2 <- roommate_data %>% filter(group>2000)
+roommate_data1 <- roommate_data %>% filter(group<=1500)
+roommate_data2 <- roommate_data %>% filter(group>1500 & group<=3000)
+roommate_data3 <- roommate_data %>% filter(group>3000)
+rm(roommate_data)
+gc()
 
 roommate_data1 <- roommate_data1 %>% left_join(housing %>% rename("Coresident"="ResidentId") %>% select(!Night), by=c("Institution", "BuildingId")) %>%
   filter(test.Day-Day>=3&test.Day-Day<=6) %>% filter(ResidentId!=Coresident & RoomId.x!=RoomId.y)
@@ -35,8 +38,11 @@ roommate_data1 <- roommate_data1 %>% left_join(housing %>% rename("Coresident"="
 roommate_data2 <- roommate_data2 %>% left_join(housing %>% rename("Coresident"="ResidentId") %>% select(!Night), by=c("Institution", "BuildingId")) %>%
   filter(test.Day-Day>=3&test.Day-Day<=6) %>% filter(ResidentId!=Coresident & RoomId.x!=RoomId.y)
 
-roommate_data %>% arrange(group, id, Roommate)
+roommate_data3 <- roommate_data3 %>% left_join(housing %>% rename("Coresident"="ResidentId") %>% select(!Night), by=c("Institution", "BuildingId")) %>%
+  filter(test.Day-Day>=3&test.Day-Day<=6) %>% filter(ResidentId!=Coresident & RoomId.x!=RoomId.y)
 
+roommate_data <- rbind(roommate_data1, roommate_data2, roommate_data3) %>% group_by(group, id)
+gc()
 
 # add prior infection and vaccine history of roommates 
 vaccine <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/complete_vaccine_data121523.csv") 
@@ -48,8 +54,6 @@ vaccine <- vaccine %>%
   rename(last.vacc.coresident=Date_offset,
          dose.coresident=num_dose,
          full_vacc.coresident=full_vacc)
-
-roommate_data <- roommate_data1 %>% rbind(roommate_data2) %>% group_by(group, id)
 
 # add coresident's most recent infection to determine prior infection status
 # prior infection must be more than 14 days prior to test collection
@@ -84,12 +88,16 @@ roommate_data_simple_defs <- roommate_data %>% group_by(group, id, Day) %>%
             prop_vacc_3month = sum(time_since_vacc.coresident<3,na.rm=T)/n()*100,
             prop_vacc_6month = sum(time_since_vacc.coresident<6,na.rm=T)/n()*100,
             prop_inf_3month = sum(time_since_inf.coresident<3,na.rm=T)/n()*100,
-            prop_inf_6month = sum(time_since_inf.coresident<6,na.rm=T)/n()*100) %>%
+            prop_inf_6month = sum(time_since_inf.coresident<6,na.rm=T)/n()*100,
+            prop_infvacc_3month = sum(time_since_inf.coresident<3|time_since_vacc.coresident<3,na.rm=T)/n()*100,
+            prop_infvacc_6month = sum(time_since_inf.coresident<6|time_since_vacc.coresident<6,na.rm=T)/n()*100) %>%
   group_by(group, id) %>%
   summarise(mean_vacc_3month = mean(prop_vacc_3month),
             mean_vacc_6month = mean(prop_vacc_6month),
             mean_inf_3month = mean(prop_inf_3month),
-            mean_inf_6month = mean(prop_inf_6month))
+            mean_inf_6month = mean(prop_inf_6month),
+            mean_infvacc_3month = mean(prop_infvacc_3month),
+            mean_infvacc_6month = mean(prop_infvacc_6month))
 
 data_with_exposure <- data %>% left_join(roommate_data_simple_defs) %>% 
   mutate(month = format(test.Day, "%b-01-%y") %>% as.Date("%b-%d-%y"))
@@ -123,6 +131,7 @@ roommate_data <- roommate_data %>%
          months=if_else(min_time_since==0, 0.5, min_time_since))
 
 roommate_data <- roommate_data %>% left_join(waning_data, by=c("cat_dose"="num_doses", "has.prior.inf.coresident"="prior_inf", "months"))
+roommate_data <- roommate_data %>% replace_na(list(ve_pred=0))
 
 roommate_data_waning_defs <- roommate_data %>% group_by(group, id, Day) %>% 
   summarise(n=n(),
@@ -137,4 +146,4 @@ data_with_exposure %>%
   scale_x_date("Month", breaks = "1 month", date_labels = "%b %y") +
   scale_y_continuous("Average dorm protection against SARS-CoV-2 infection")
 
-data_with_exposure %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_withexposure.csv")
+data_with_exposure %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_withexposure.csv")
