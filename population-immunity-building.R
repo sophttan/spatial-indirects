@@ -85,17 +85,23 @@ roommate_data <- roommate_data %>%
 
 roommate_data_simple_defs <- roommate_data %>% group_by(group, id, Day) %>% 
   summarise(n=n(),
+            prop_vacc_1month = sum(time_since_vacc.coresident<1,na.rm=T)/n()*100,
             prop_vacc_3month = sum(time_since_vacc.coresident<3,na.rm=T)/n()*100,
             prop_vacc_6month = sum(time_since_vacc.coresident<6,na.rm=T)/n()*100,
+            prop_inf_1month = sum(time_since_inf.coresident<1,na.rm=T)/n()*100,
             prop_inf_3month = sum(time_since_inf.coresident<3,na.rm=T)/n()*100,
             prop_inf_6month = sum(time_since_inf.coresident<6,na.rm=T)/n()*100,
+            prop_infvacc_1month = sum(time_since_inf.coresident<1|time_since_vacc.coresident<1,na.rm=T)/n()*100,
             prop_infvacc_3month = sum(time_since_inf.coresident<3|time_since_vacc.coresident<3,na.rm=T)/n()*100,
             prop_infvacc_6month = sum(time_since_inf.coresident<6|time_since_vacc.coresident<6,na.rm=T)/n()*100) %>%
   group_by(group, id) %>%
-  summarise(mean_vacc_3month = mean(prop_vacc_3month),
+  summarise(mean_vacc_1month = mean(prop_vacc_1month),
+            mean_vacc_3month = mean(prop_vacc_3month),
             mean_vacc_6month = mean(prop_vacc_6month),
+            mean_inf_1month = mean(prop_inf_1month),
             mean_inf_3month = mean(prop_inf_3month),
             mean_inf_6month = mean(prop_inf_6month),
+            mean_infvacc_1month = mean(prop_infvacc_1month),
             mean_infvacc_3month = mean(prop_infvacc_3month),
             mean_infvacc_6month = mean(prop_infvacc_6month))
 
@@ -103,13 +109,18 @@ data_with_exposure <- data %>% left_join(roommate_data_simple_defs) %>%
   mutate(month = format(test.Day, "%b-01-%y") %>% as.Date("%b-%d-%y"))
 
 data_with_exposure %>%
+  ggplot(aes(month, mean_vacc_1month, group=month)) + geom_boxplot() +
+  scale_x_date("Month", breaks = "1 month", date_labels = "%b %y") +
+  scale_y_continuous("Percentage of co-residents vaccinated within 3 months", limits = c(0,100))
+
+data_with_exposure %>%
   ggplot(aes(month, mean_vacc_3month, group=month)) + geom_boxplot() +
   scale_x_date("Month", breaks = "1 month", date_labels = "%b %y") +
-  scale_y_continuous("Percentage of co-residents vaccinated within 3 months")
+  scale_y_continuous("Percentage of co-residents vaccinated within 3 months", limits = c(0,100))
 
 data_with_exposure %>%
   ggplot(aes(month, mean_vacc_6month, group=month)) + geom_boxplot() +
-  scale_y_continuous("Percentage of co-residents vaccinated within 6 months")
+  scale_y_continuous("Percentage of co-residents vaccinated within 6 months", limits = c(0,100))
 
 data_with_exposure %>%
   ggplot(aes(month, mean_inf_3month, group=month)) + geom_boxplot() +
@@ -146,4 +157,4 @@ data_with_exposure %>%
   scale_x_date("Month", breaks = "1 month", date_labels = "%b %y") +
   scale_y_continuous("Average dorm protection against SARS-CoV-2 infection")
 
-data_with_exposure %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_withexposure.csv")
+data_with_exposure %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_currentinf_withexposure082624.csv")

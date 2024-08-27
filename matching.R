@@ -12,7 +12,15 @@ library(readr)
 library(lubridate)
 library(MatchIt)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_dormprematch.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_building2person.csv")
+inf <- read_csv("D:/CCHCS_premium/st/cleaned-data/infection_data051324.csv") %>% filter(Day <= "2022-12-15") %>%
+  select(ResidentId, Day) %>% rename(new.inf.roommate=Day)
+data <- data %>% left_join(inf, by=c("Roommate"="ResidentId")) %>%
+  group_by(ResidentId, test.Day) %>% 
+  mutate(current.inf=new.inf.roommate-test.Day>=-14&new.inf.roommate-test.Day<=4) %>%
+  mutate(current.inf=if_else(is.na(current.inf), F, current.inf)) %>%
+  mutate(new.inf.roommate=if_else(!current.inf, NA, new.inf.roommate)) %>%
+  arrange(ResidentId, test.Day, new.inf.roommate) %>% summarise_all(first)
 
 # function that generates pairwise distance matrix for cases and controls
 # final distance matrix is n x n where n is number of rows of tbl (1 row per case/control)
@@ -113,7 +121,7 @@ match <- NULL
 # group data by exact strata
 # summarise with number of controls and number of cases, give unique label (key) to strata
 keys <- data %>% 
-  group_by(Institution, BuildingId, num_dose_adjusted, has.prior.inf, level) %>% #, dose.roommate.adjusted, has.prior.inf.roommate
+  group_by(Institution, num_dose_adjusted, has.prior.inf, dose.roommate.adjusted, has.prior.inf.roommate, current.inf, level) %>% #, dose.roommate.adjusted, has.prior.inf.roommate
   summarise(control=sum(case!=1), case=sum(case==1)) %>% 
   ungroup() %>%
   mutate(key=1:n())
@@ -135,7 +143,7 @@ for (i in keep$key) {
   for_matching_inst <- for_matching_inst %>% arrange(desc(case))
   
   # get distance matrix
-  distance_matrix <- get_distance(for_matching_inst, include_time = T, cutoff_size = 0.2)
+  distance_matrix <- get_distance_building(for_matching_inst, include_time = T, cutoff_size = 0.2)
   
   # check for number of cases and number of controls
   num_cases <- sum(for_matching_inst$case==1)
@@ -159,7 +167,7 @@ for (i in keep$key) {
   
   # if there is only 1 control, match control to closest case
   if(num_controls==1) {
-    for_matching_inst$distance <- distance_matrix[,1]
+    for_matching_inst$distance <- distance_matrix[,num_cases+1]
     
     for_matching_inst <- (for_matching_inst %>% arrange(case, distance))[1:2,] %>% select(!distance)
     
@@ -168,10 +176,9 @@ for (i in keep$key) {
   }
   
   # if >1 case and >1 control, use matchit function
-  matched_data <- matchit(case ~ Institution + num_dose_adjusted + has.prior.inf + level,
+  matched_data <- matchit(case~Institution,
                           data = for_matching_inst, 
-                          distance = distance_matrix,
-                          exact = case ~ Institution + num_dose_adjusted + has.prior.inf + level, 
+                          distance = distance_matrix, 
                           ratio=ratio)
   
   print(matched_data %>% summary())
@@ -187,8 +194,13 @@ match %>% group_by(key, subclass) %>% arrange(key, subclass, desc(case)) %>%
 
 # check that case and controls have test within 2 days and case and controls are not roommates
 match %>% group_by(key, subclass) %>% arrange(key, subclass, desc(case)) %>% 
-  filter(any(BuildingId[1]==BuildingId[2:3]))
+  filter(any(BuildingId[1]==BuildingId[2:n()]))
 
+# check that case and controls have test within 2 days and case and controls are not roommates
+match %>% group_by(key, subclass) %>% arrange(key, subclass, desc(case)) %>% 
+  filter(any(current.inf[1]!=current.inf[2:n()]))
+
+match %>% select(key, subclass, case, test.Day, Institution, BuildingId, n_mean, has.prior.inf, num_dose_adjusted, has.prior.inf.roommate, dose.roommate.adjusted)
 
 # relabel match groups to be unique across all institutions (subclass currently 1:n within exact strata (keys))                                                                                 
 matched_keys <- match %>% 
@@ -200,5 +212,5 @@ match %>% select(id, group, ResidentId, test.Day, Institution, BuildingId, RoomI
 
 # change file path based on matching specifications
 # primary analysis saves as matched_building_3_7days-12matching-[date].csv
-match %>% select(!c(n, Day, Night)) %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_072924.csv")
+match %>% select(!c(n, Day, Night)) %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building2person_081324.csv")
 

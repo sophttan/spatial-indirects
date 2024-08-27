@@ -2,7 +2,7 @@
 # Plot descriptive data on match quality
 
 library(patchwork)
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_072924.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building2person_072624.csv")
 
 # summarise difference between cases and controls on covariates that were matched on
 grouped <- data %>% group_by(group) %>% arrange(desc(case)) %>% 

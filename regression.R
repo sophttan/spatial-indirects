@@ -6,14 +6,50 @@ library(readr)
 library(lubridate)
 library(survival)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_withexposure.csv")
-data <- data %>% mutate(mean_vacc_3month_cut = cut(mean_vacc_3month, quantile(mean_vacc_3month, na.rm=T),right = F, include.lowest = T))
-data <- data %>% mutate(mean_vacc_6month_cut = cut(mean_vacc_6month, quantile(mean_vacc_6month, na.rm=T),right = F, include.lowest = T))
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_withexposure.csv")
+data <- data %>% mutate(mean_vacc_3month_cut = cut(mean_vacc_3month, seq(0,100,25),right = F, include.lowest = T))
+data <- data %>% mutate(mean_vacc_6month_cut = cut(mean_vacc_6month,  seq(0,100,25),right = F, include.lowest = T))
 
-data <- data %>% mutate(mean_infvacc_3month_cut = cut(mean_infvacc_3month, quantile(mean_infvacc_3month, na.rm=T),right = F, include.lowest = T))
-data <- data %>% mutate(mean_infvacc_6month_cut = cut(mean_infvacc_6month, quantile(mean_infvacc_6month, na.rm=T),right = F, include.lowest = T))
+data <- data %>% mutate(mean_infvacc_3month_cut = cut(mean_infvacc_3month, seq(0,100,25),right = F, include.lowest = T))
+data <- data %>% mutate(mean_infvacc_6month_cut = cut(mean_infvacc_6month, seq(0,100,25),right = F, include.lowest = T))
 
-data <- data %>% mutate(mean_protection_cut = cut(mean_protection, quantile(mean_protection, na.rm=T),right = F, include.lowest = T))
+data <- data %>% mutate(mean_protection_cut = cut(mean_protection, seq(0,100,25),right = F, include.lowest = T))
+
+data %>% ggplot(aes(mean_protection, group=as.factor(case), fill=as.factor(case))) + 
+  geom_histogram(aes(y=..density..), position="identity", alpha=0.5) + 
+  scale_fill_discrete("Control or Case") + 
+  scale_y_continuous("Density") + 
+  scale_x_continuous("Mean protection")
+
+data %>% ggplot(aes(mean_vacc_3month, group=as.factor(case), fill=as.factor(case))) + 
+  geom_histogram(aes(y=..density..), binwidth = 10, position="identity", alpha=0.5) + 
+  scale_fill_discrete("Control or Case") + 
+  scale_y_continuous("Density") + 
+  scale_x_continuous("Proportion with vaccine within 3 months")
+
+data %>% ggplot(aes(mean_vacc_6month, group=as.factor(case), fill=as.factor(case))) + 
+  geom_histogram(aes(y=..density..), binwidth = 10, position="identity", alpha=0.5) + 
+  scale_fill_discrete("Control or Case") + 
+  scale_y_continuous("Density") + 
+  scale_x_continuous("Proportion with vaccine within 6 months")
+
+
+data %>% ggplot(aes(mean_infvacc_3month, group=as.factor(case), fill=as.factor(case))) + 
+  geom_histogram(aes(y=..density..), binwidth = 10, position="identity", alpha=0.5) + 
+  scale_fill_discrete("Control or Case") + 
+  scale_y_continuous("Density") + 
+  scale_x_continuous("Proportion with infection or vaccine within 3 months")
+
+data %>% ggplot(aes(mean_infvacc_6month, group=as.factor(case), fill=as.factor(case))) + 
+  geom_histogram(aes(y=..density..), binwidth = 10, position="identity", alpha=0.5) + 
+  scale_fill_discrete("Control or Case") + 
+  scale_y_continuous("Density") + 
+  scale_x_continuous("Proportion with infection or vaccine within 6 months")
+
+data %>% group_by(case) %>% summarise(vacc=mean(mean_vacc_3month))
+data %>% group_by(case) %>% summarise(vacc=mean(mean_vacc_6month))
+data %>% group_by(case) %>% summarise(vacc=mean(mean_vacc_6month))
+data %>% group_by(case) %>% summarise(vacc=mean(mean_vacc_6month))
 
 # TO FILL IN
 # change to reflect analysis being run (results folder name)
@@ -51,6 +87,13 @@ write_csv(format_results(model), here::here(paste0("results/", analysis, "/binar
 
 
 model <- clogit(case ~ mean_vacc_3month_cut + 
+                  age + risk + # commented if running analysis with no adjustments for additional covariates
+                  # time_since_inf + time_since_vacc + # commented unless running analysis with adjustment for time since vacc and/or inf of case/control
+                  strata(group), data=data)
+format_results(model)
+
+
+model <- clogit(case ~ mean_vacc_3month + 
                   age + risk + # commented if running analysis with no adjustments for additional covariates
                   # time_since_inf + time_since_vacc + # commented unless running analysis with adjustment for time since vacc and/or inf of case/control
                   strata(group), data=data)
