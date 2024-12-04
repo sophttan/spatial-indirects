@@ -6,7 +6,7 @@ library(readr)
 library(lubridate)
 library(MatchIt)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_072924.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_120224.csv")
 
 data
 
@@ -143,4 +143,4 @@ data_with_exposure %>%
   scale_x_date("Month", breaks = "1 month", date_labels = "%b %y") +
   scale_y_continuous("Average dorm protection against SARS-CoV-2 infection")
 
-data_with_exposure %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_withexposure.csv")
+data_with_exposure %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_withexposure120224.csv")

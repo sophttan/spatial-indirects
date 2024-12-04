@@ -6,7 +6,7 @@ library(readr)
 library(lubridate)
 library(survival)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_withexposure.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_withexposure120224.csv")
 data <- data %>% mutate(mean_vacc_3month_cut = cut(mean_vacc_3month, seq(0,100,25),right = F, include.lowest = T))
 data <- data %>% mutate(mean_vacc_6month_cut = cut(mean_vacc_6month,  seq(0,100,25),right = F, include.lowest = T))
 
@@ -87,6 +87,7 @@ write_csv(format_results(model), here::here(paste0("results/", analysis, "/binar
 
 
 model <- clogit(case ~ mean_vacc_3month_cut + 
+                  current_inf + 
                   age + risk + # commented if running analysis with no adjustments for additional covariates
                   # time_since_inf + time_since_vacc + # commented unless running analysis with adjustment for time since vacc and/or inf of case/control
                   strata(group), data=data)

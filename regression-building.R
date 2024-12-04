@@ -6,12 +6,52 @@ library(readr)
 library(lubridate)
 library(survival)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_currentinf_withexposure082624.csv")
-data <- data %>% group_by(group) %>% filter(any(test.Day>="2022-03-01")) %>% ungroup()
-data <- data %>% mutate(mean_inf_3month_cut = cut(mean_inf_3month, seq(0,100,25),right = F, include.lowest = T))
-data <- data %>% mutate(mean_inf_6month_cut = cut(mean_inf_6month,  seq(0,100,25),right = F, include.lowest = T))
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_withexposure120224.csv")
+
+data%>%ggplot(aes(mean_vacc_3month)) + geom_histogram() + 
+  scale_x_continuous("Proportion with vaccine within 3 months", limits=c(0,100)) + 
+  scale_y_continuous("Count")
+
+data%>%
+  group_by(group)%>%
+  arrange(group, desc(case))%>%
+  mutate(diff=abs(mean_vacc_3month[1]-mean_vacc_3month))%>%
+  filter(case!=1)%>%
+  ggplot(aes(diff)) + geom_histogram() + 
+  scale_x_continuous("Mean absolute difference in exposure\nbetween matched case and control",limits=c(0,70)) + 
+  scale_y_continuous("Count")
+
+data%>%ggplot(aes(mean_vacc_6month)) + geom_histogram() + 
+  scale_x_continuous("Proportion with vaccine within 6 months",limits=c(0,100)) + 
+  scale_y_continuous("Count")
+
+data%>%
+  group_by(group)%>%
+  arrange(group, desc(case))%>%
+  mutate(diff=abs(mean_vacc_6month[1]-mean_vacc_6month))%>%
+  filter(case!=1)%>%
+  ggplot(aes(diff)) + geom_histogram() + 
+  scale_x_continuous("Mean absolute difference in exposure\nbetween matched case and control",limits=c(0,70))
+
+data%>%ggplot(aes(mean_protection)) + geom_histogram() + 
+  scale_x_continuous("Mean population immunity",limits=c(0,100)) + 
+  scale_y_continuous("Count")
+
+data%>%
+  group_by(group)%>%
+  arrange(group, desc(case))%>%
+  mutate(diff=abs(mean_protection[1]-mean_protection))%>%
+  filter(case!=1)%>%
+  ggplot(aes(diff)) + geom_histogram() + 
+  scale_x_continuous("Mean absolute difference in exposure\nbetween matched case and control",limits=c(0,70))
+
+#data <- data %>% group_by(group) %>% filter(any(test.Day<"2022-03-01")) %>% ungroup()
+data <- data %>% mutate(mean_inf_3month_cut = cut(mean_inf_3month, c(0,5,10,100),right = F, include.lowest = T))
+data <- data %>% mutate(mean_inf_6month_cut = cut(mean_inf_6month,  c(0,10,25,100),right = F, include.lowest = T))
 
 data <- data %>% mutate(mean_vacc_1month_cut = cut(mean_vacc_1month, seq(0,100,25),right = F, include.lowest = T))
+data <- data %>% mutate(mean_protection_cut = cut(mean_protection, seq(0,100,25),right = F, include.lowest = T))
+
 data <- data %>% mutate(mean_vacc_3month_cut = cut(mean_vacc_3month, quantile(mean_vacc_3month, na.rm=T),right = F, include.lowest = T))
 data <- data %>% mutate(mean_vacc_6month_cut = cut(mean_vacc_6month, quantile(mean_vacc_6month, na.rm=T),right = F, include.lowest = T))
 
@@ -77,10 +117,25 @@ model <- clogit(case ~ mean_vacc_1month_cut +
 format_results(model)
 
 model <- clogit(case ~ mean_vacc_3month_cut + 
+                  mean_inf_6month + 
                   current.inf + age + risk + 
                   age.roommate + risk.roommate +
                   strata(group), data=data)
+
+model <- glm(case ~ mean_vacc_3month_cut + 
+                  current.inf + age + risk + 
+                  age.roommate + risk.roommate +
+                  num_dose_adjusted + has.prior.inf +
+                  factor(Institution) + factor(BuildingId) + factor(level), data=data)
+
+library(sandwich)
+library(lmtest)
+
+coef_binary_robust <- coeftest(model, vcov. = vcovCL(model, cluster = data$group))
+coef_binary_robust
+
 format_results(model)
+
 write_csv(format_results(model), here::here(paste0("results/", analysis, "/binary-results.csv")))
 
 model <- clogit(case ~ mean_vacc_6month_cut + 
