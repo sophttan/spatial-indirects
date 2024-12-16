@@ -2,15 +2,17 @@
 # Plot descriptive data on match quality
 
 library(patchwork)
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building2person_072624.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building2person_matchinfvacc_120524.csv")
 
 # summarise difference between cases and controls on covariates that were matched on
-grouped <- data %>% group_by(group) %>% arrange(desc(case)) %>% 
+grouped <- full_match %>% group_by(group) %>% arrange(desc(case)) %>% 
   summarise(case=case, 
             age_diff=age[1]-age,
             risk_diff=risk[1]-risk,
             vacc_diff=time_since_vacc[1]-time_since_vacc,
-            inf_diff=time_since_inf[1]-time_since_inf) %>%
+            inf_diff=time_since_inf[1]-time_since_inf,
+            building_inf=prop_recent_inf[1]-prop_recent_inf,
+            building_vacc=prop_recent_vacc[1]-prop_recent_vacc) %>%
   filter(case!=1)
 
 
@@ -59,6 +61,28 @@ vacc <- ggplot(grouped) +
         strip.background = element_rect(fill=NA,colour="black"),
         text=element_text(size=12, family="sans")) 
 
+
+ggplot(grouped) + 
+  geom_histogram(aes(building_inf, y=..density..)) + 
+  scale_x_continuous("Difference between matched case and control", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(subtitle="") + 
+  theme(panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        strip.text.x = element_text(face="bold", size=12),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=12, family="sans")) 
+
+ggplot(grouped) + 
+  geom_histogram(aes(building_vacc, y=..density..)) + 
+  scale_x_continuous("Difference between matched case and control", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(subtitle="") + 
+  theme(panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        strip.text.x = element_text(face="bold", size=12),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=12, family="sans")) 
 
 
 data <- data %>% mutate(case=factor(case, levels=c(1,0), labels=c("Case", "Control")))

@@ -69,8 +69,8 @@ building_summary %>% filter(Institution==1&BuildingId==-426688450) %>%
   scale_y_continuous("Number of new infections or new vaccines") +
   theme(legend.title = element_blank()) 
 
-keys <- building_summary %>% group_keys()
-pdf(here::here("figures/inf_vacc_building.pdf"))
+keys <- building_summary %>% filter(Institution==20) %>% group_keys()
+pdf(here::here("figures/inf_vacc_inst20_building.pdf"))
 for (i in 1:nrow(keys)) {
   (building_summary %>% filter(Institution==keys$Institution[i]&BuildingId==keys$BuildingId[i]) %>%
     {ggplot(data=., aes(Day)) + 

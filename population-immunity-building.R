@@ -6,7 +6,7 @@ library(readr)
 library(lubridate)
 library(MatchIt)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building2person_120324.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building2person_matchinfvacc_120524.csv")
 
 data
 
@@ -25,6 +25,17 @@ housing
 
 roommate_data <- data %>% select(group, id, ResidentId, test.Day, Institution, BuildingId, RoomId)
 roommate_data
+
+
+vaccine <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/complete_vaccine_data121523.csv") 
+inf <- read_csv("D:/CCHCS_premium/st/cleaned-data/infection_data051324.csv") %>% filter(Day <= "2022-12-15") %>%
+  select(ResidentId, Day) %>% rename(last.inf.coresident=Day)
+
+vaccine <- vaccine %>% 
+  filter(Date <= "2022-12-15") %>% select(ResidentId, Date_offset, num_dose, full_vacc) %>%
+  rename(last.vacc.coresident=Date_offset,
+         dose.coresident=num_dose,
+         full_vacc.coresident=full_vacc)
 
 add_roommates <- function(data, start, end) {
   data %>% left_join(housing %>% rename("Coresident"="ResidentId") %>% select(!Night), by=c("Institution", "BuildingId")) %>%
@@ -61,9 +72,9 @@ add_vacc_covariates <- function(data) {
 }
 
 final_data <- NULL
-for(i in seq(0,11000,500)) {
+for(i in seq(0,3300,300)) {
   gc()
-  test <- roommate_data %>% filter(id>=i & id<(i+500))
+  test <- roommate_data %>% filter(id>=i & id<(i+300))
   print(min(test$id))
   print(max(test$id))
   
@@ -78,45 +89,59 @@ names(final_data)
 final_data_full %>% 
   select(!c(subclass, key, duplicate,RoomId.x)) %>%
   rename("RoomId.coresident"="RoomId.y") %>%
-  write_csv("D:/CCHCS_premium/st/indirects/spatial/building_coresidents_fullcovariates_120424.csv")
+  write_csv("D:/CCHCS_premium/st/indirects/spatial/building_coresidents_matchinfvacc_fullcovariates_120524.csv")
 
 
 
 
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/building_coresidents_fullcovariates_120424.csv")
 
-check_similarity <- data %>% 
-  group_by(id, Coresident) %>% 
-  summarise(all_inf_same=all(time_since_inf.coresident%>%is.na()|all(time_since_inf.coresident==time_since_inf.coresident[1],na.rm=T)),
-            all_vacc_same=all(time_since_vacc.coresident%>%is.na()|all(time_since_vacc.coresident==time_since_vacc.coresident[1],na.rm=T)))
-data <- data %>% group_by(id, Coresident) %>% summarise_all(first)
+# check_similarity <- data %>% 
+#   group_by(id, Coresident) %>% 
+#   summarise(all_inf_same=all(time_since_inf.coresident%>%is.na()|all(time_since_inf.coresident==time_since_inf.coresident[1],na.rm=T)),
+#             all_vacc_same=all(time_since_vacc.coresident%>%is.na()|all(time_since_vacc.coresident==time_since_vacc.coresident[1],na.rm=T)))
+# data <- data %>% group_by(id, Coresident) %>% summarise_all(first)
+# 
+# data_summary <- data %>% 
+#   group_by(group, id, case, ResidentId, test.Day) %>% 
+#   summarise(n=n(),
+#             prop_current_inf = mean(current.inf.coresident,na.rm=T)*100,
+#             prop_vacc_1month = sum(time_since_vacc.coresident<1,na.rm=T)/n()*100,
+#             prop_vacc_3month = sum(time_since_vacc.coresident<3,na.rm=T)/n()*100,
+#             prop_vacc_6month = sum(time_since_vacc.coresident<6,na.rm=T)/n()*100,
+#             prop_inf_1month = sum(time_since_inf.coresident<1,na.rm=T)/n()*100,
+#             prop_inf_3month = sum(time_since_inf.coresident<3,na.rm=T)/n()*100,
+#             prop_inf_6month = sum(time_since_inf.coresident<6,na.rm=T)/n()*100,
+#             prop_infvacc_1month = sum(time_since_inf.coresident<1|time_since_vacc.coresident<1,na.rm=T)/n()*100,
+#             prop_infvacc_3month = sum(time_since_inf.coresident<3|time_since_vacc.coresident<3,na.rm=T)/n()*100,
+#             prop_infvacc_6month = sum(time_since_inf.coresident<6|time_since_vacc.coresident<6,na.rm=T)/n()*100)
+#   
+# data_summary <- data_summary %>% arrange(group, desc(case)) %>% group_by(group) %>% mutate(vacc=c(0, diff(prop_vacc_6month)))
+# model <- clogit(case ~ vacc + prop_inf_6month + 
+#                   strata(group), data=data_summary)
+# format_results(model)
+# 
+# 
+# 
+# data_summary$prop_current_inf%>%hist()
+# data_summary %>% ggplot(aes(prop_current_inf, prop_inf_6month)) +
+#   geom_point() + 
+#   geom_smooth(method="lm", formula=y~x) 
+# data_summary %>% ggplot(aes(prop_current_inf, prop_vacc_3month)) + 
+#   geom_point() + 
+#   geom_smooth(method="lm", formula=y~x) 
+# data_summary %>% ggplot(aes(prop_inf_6month, prop_vacc_3month)) + 
+#   geom_point() + 
+#   geom_smooth(method="lm", formula=y~x) 
+# 
+# glm(case~prop_vacc_3month, family="binomial",data=data_summary)%>%format_results()
 
-data_summary <- data %>% group_by(group, id, case, ResidentId, test.Day) %>% 
-  summarise(n=n(),
-            prop_current_inf = mean(current.inf.coresident,na.rm=T)*100,
-            prop_vacc_1month = sum(time_since_vacc.coresident<1,na.rm=T)/n()*100,
-            prop_vacc_3month = sum(time_since_vacc.coresident<3,na.rm=T)/n()*100,
-            prop_vacc_6month = sum(time_since_vacc.coresident<6,na.rm=T)/n()*100,
-            prop_inf_1month = sum(time_since_inf.coresident<1,na.rm=T)/n()*100,
-            prop_inf_3month = sum(time_since_inf.coresident<3,na.rm=T)/n()*100,
-            prop_inf_6month = sum(time_since_inf.coresident<6,na.rm=T)/n()*100,
-            prop_infvacc_1month = sum(time_since_inf.coresident<1|time_since_vacc.coresident<1,na.rm=T)/n()*100,
-            prop_infvacc_3month = sum(time_since_inf.coresident<3|time_since_vacc.coresident<3,na.rm=T)/n()*100,
-            prop_infvacc_6month = sum(time_since_inf.coresident<6|time_since_vacc.coresident<6,na.rm=T)/n()*100)
-  
-data_summary$prop_current_inf%>%hist()
-data_summary %>% ggplot(aes(prop_current_inf, prop_inf_6month)) +
-  geom_point() + 
-  geom_smooth(method="lm", formula=y~x) 
-data_summary %>% ggplot(aes(prop_current_inf, prop_vacc_3month)) + 
-  geom_point() + 
-  geom_smooth(method="lm", formula=y~x) 
-data_summary %>% ggplot(aes(prop_inf_6month, prop_vacc_3month)) + 
-  geom_point() + 
-  geom_smooth(method="lm", formula=y~x) 
 
-
-data_simple_defs <- data %>% group_by(group, id, Day) %>% 
+data_simple_defs <- data %>% 
+  select(!c(Coresident, RoomId.coresident, 
+            last.inf.coresident, current.inf.coresident, has.prior.inf.coresident, 
+            last.vacc.coresident, dose.coresident, full_vacc.coresident, has.vacc.coresident.binary, dose.coresident.adjusted)) %>%
+  group_by(across(-contains("coresident"))) %>% 
   summarise(n=n(),
             prop_vacc_1month = sum(time_since_vacc.coresident<1,na.rm=T)/n()*100,
             prop_vacc_3month = sum(time_since_vacc.coresident<3,na.rm=T)/n()*100,
@@ -127,7 +152,7 @@ data_simple_defs <- data %>% group_by(group, id, Day) %>%
             prop_infvacc_1month = sum(time_since_inf.coresident<1|time_since_vacc.coresident<1,na.rm=T)/n()*100,
             prop_infvacc_3month = sum(time_since_inf.coresident<3|time_since_vacc.coresident<3,na.rm=T)/n()*100,
             prop_infvacc_6month = sum(time_since_inf.coresident<6|time_since_vacc.coresident<6,na.rm=T)/n()*100) %>%
-  group_by(group, id) %>%
+  group_by(across(-c(contains("prop"), n, Day))) %>%
   summarise(mean_vacc_1month = mean(prop_vacc_1month),
             mean_vacc_3month = mean(prop_vacc_3month),
             mean_vacc_6month = mean(prop_vacc_6month),
@@ -167,7 +192,7 @@ data_with_exposure %>%
 
 waning_data <- read_csv("waning-data/waning-predictions.csv") %>% select(1:3, 5)
 
-roommate_data_full <- roommate_data_full %>% mutate(min_time_since = pmin(time_since_vacc.coresident, time_since_inf.coresident, na.rm=T))
+roommate_data_full <- data %>% mutate(min_time_since = pmin(time_since_vacc.coresident, time_since_inf.coresident, na.rm=T))
 roommate_data_full <- roommate_data_full %>% 
   mutate(cat_dose = case_when(dose.coresident.adjusted<=1~"Unvaccinated",
                               dose.coresident.adjusted==2~"2-dose",
@@ -183,11 +208,11 @@ roommate_data_waning_defs <- roommate_data_full %>% group_by(group, id, Day) %>%
   group_by(group, id) %>%
   summarise(mean_protection=mean(protection))
 
-data_with_exposure <- data_with_exposure %>% left_join(roommate_data_waning_defs)
+data_with_exposure <- data_simple_defs %>% left_join(roommate_data_waning_defs)
 
 data_with_exposure %>%
   ggplot(aes(month, mean_protection, group=month)) + geom_boxplot() +
   scale_x_date("Month", breaks = "1 month", date_labels = "%b %y") +
   scale_y_continuous("Average dorm protection against SARS-CoV-2 infection")
 
-data_with_exposure %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_withexposure120224.csv")
+data_with_exposure %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_withexposure120424.csv")

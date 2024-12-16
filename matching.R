@@ -12,15 +12,47 @@ library(readr)
 library(lubridate)
 library(MatchIt)
 
+housing <- NULL
+for(i in 1:4){
+  housing <- rbind(housing, read_csv(paste0("D:/CCHCS_premium/st/leaky/raw-data/housing_subset", i,".csv")))
+}
+# keep only pandemic housing data
+housing <- housing %>% filter(Night>="2021-12-01") %>% filter(Night <= "2022-12-15") %>% mutate(Day=Night+1)
+gc()
+
+inf <- read_csv("D:/CCHCS_premium/st/cleaned-data/infection_data051324.csv") %>% filter(Day <= "2022-12-15")
+vaccine <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/complete_vaccine_data121523.csv") %>% filter(Date_offset <= "2022-12-15")
+housing_inf <- housing %>% full_join(inf) %>% full_join(vaccine %>% select(ResidentId, num_dose, Date_offset), by=c("ResidentId", "Day"="Date_offset"))
+housing_inf <- housing_inf %>% group_by(ResidentId) %>% arrange(Day) %>% fill(num_pos, num_dose, .direction="down")
+housing_inf <- housing_inf %>% 
+  group_by(ResidentId, num_pos) %>% 
+  mutate(last_inf=if_else(Day==min(Day), num_pos-1, num_pos)) %>%
+  group_by(ResidentId, num_dose) %>%
+  mutate(time_since_vacc=if_else(num_dose%>%is.na(),NA,as.numeric(Day-first(Day))))
+housing_inf <- housing_inf %>%
+  left_join(inf %>% select(ResidentId, num_pos, Day) %>% rename("last_inf_Day"="Day"), by=c("ResidentId", "last_inf"="num_pos"))
+
+building_recent_inf <- housing_inf %>% 
+  mutate(has_prior_inf=!last_inf%>%is.na()&last_inf>0&Day-last_inf_Day>14,
+         time_since_inf=as.numeric(Day-last_inf_Day))
+building_recent_inf <- building_recent_inf %>% filter(Night>="2021-12-01") %>%
+  group_by(Institution, BuildingId, Day) %>%
+  summarise(prop_prior_inf=mean(has_prior_inf),
+            prop_recent_inf=sum(has_prior_inf&time_since_inf<=182)/n(),
+            prop_recent_vacc=sum(time_since_vacc<=182,na.rm=T)/n())
+
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_building2person.csv")
-inf <- read_csv("D:/CCHCS_premium/st/cleaned-data/infection_data051324.csv") %>% filter(Day <= "2022-12-15") %>%
-  select(ResidentId, Day) %>% rename(new.inf.roommate=Day)
-data <- data %>% left_join(inf, by=c("Roommate"="ResidentId")) %>%
-  group_by(ResidentId, test.Day) %>% 
-  mutate(current.inf=new.inf.roommate-test.Day>=-14&new.inf.roommate-test.Day<=4) %>%
-  mutate(current.inf=if_else(is.na(current.inf), F, current.inf)) %>%
-  mutate(new.inf.roommate=if_else(!current.inf, NA, new.inf.roommate)) %>%
-  arrange(ResidentId, test.Day, new.inf.roommate) %>% summarise_all(first)
+data <- data %>% mutate(prop_recent_inf.scale=scale(prop_recent_inf,T,T)*2)
+
+data <- data %>% left_join(building_recent_inf, by=c("Institution", "BuildingId", "test.Day"="Day"))
+# inf <- read_csv("D:/CCHCS_premium/st/cleaned-data/infection_data051324.csv") %>% filter(Day <= "2022-12-15") %>%
+#   select(ResidentId, Day) %>% rename(new.inf.roommate=Day)
+# data <- data %>% left_join(inf, by=c("Roommate"="ResidentId")) %>%
+#   group_by(ResidentId, test.Day) %>% 
+#   mutate(current.inf=new.inf.roommate-test.Day>=-14&new.inf.roommate-test.Day<=4) %>%
+#   mutate(current.inf=if_else(is.na(current.inf), F, current.inf)) %>%
+#   mutate(new.inf.roommate=if_else(!current.inf, NA, new.inf.roommate)) %>%
+#   arrange(ResidentId, test.Day, new.inf.roommate) %>% summarise_all(first)
 
 # function that generates pairwise distance matrix for cases and controls
 # final distance matrix is n x n where n is number of rows of tbl (1 row per case/control)
@@ -71,20 +103,22 @@ get_distance_building <- function(tbl, include_time=T, cutoff_size=0.2) {
   
   # generate distance matrix based on all covariates
   if(include_time) {
-    dist_tbl <- dist(tbl %>% select(time_since_inf.scale, time_since_inf.roommate.scale, time_since_vacc.scale, time_since_vacc.roommate.scale, risk.scale, risk.roommate.scale, age.scale, age.roommate.scale), diag=T, upper=T) %>% as.matrix()
+    dist_tbl <- dist(tbl %>% select(prop_recent_inf.scale, time_since_inf.scale, time_since_inf.roommate.scale, time_since_vacc.scale, time_since_vacc.roommate.scale, risk.scale, risk.roommate.scale, age.scale, age.roommate.scale), diag=T, upper=T) %>% as.matrix()
   } else {
     dist_tbl <- dist(tbl %>% select(risk.scale, risk.roommate.scale, age.scale, age.roommate.scale), diag=T, upper=T) %>% as.matrix()
   }
   
-  tbl <- tbl %>% mutate(label=1:n()) %>% select(label, ResidentId, BuildingId, n_mean, test.Day) 
+  tbl <- tbl %>% mutate(label=1:n()) %>% select(label, ResidentId, BuildingId, n_mean, test.Day, prop_recent_inf, prop_recent_vacc) 
   
   # create table with n^2 number of rows (pairwise rows)
   tbl <- cross_join(tbl, tbl) %>% 
     mutate(roommates = BuildingId.x==BuildingId.y, # T if residents are roommates
            eligible=abs(test.Day.x-test.Day.y)%>%as.numeric(), # absolute number of days between test collection
            # room_size = abs(n_room.x-n_room.y)/((n_room.x+n_room.y)/2),
-           building_size = abs(n_mean.x-n_mean.y)/((n_mean.x+n_mean.y)/2))
-  
+           building_size = abs(n_mean.x-n_mean.y)/((n_mean.x+n_mean.y)/2),
+           prop_recent_inf = abs(prop_recent_inf.x-prop_recent_inf.y)/((prop_recent_inf.x+prop_recent_inf.y)/2),
+           prop_recent_vacc = abs(prop_recent_vacc.x-prop_recent_vacc.y))
+
   # create test day eligibility matrix
   test_matrix <- tbl%>% 
     select(label.x,label.y,eligible) %>% 
@@ -107,6 +141,16 @@ get_distance_building <- function(tbl, include_time=T, cutoff_size=0.2) {
     select(label.x, label.y, building_size) %>% 
     pivot_wider(id_cols = label.x, names_from = label.y, values_from = building_size) %>% as.data.frame() %>% select(!label.x)
   dist_tbl[building_size_matrix>cutoff_size] <- Inf # set distance in distance matrix to be Inf if residents are roommates
+  
+  # inf_matrix <- tbl%>% 
+  #   select(label.x, label.y, prop_recent_inf) %>% 
+  #   pivot_wider(id_cols = label.x, names_from = label.y, values_from = prop_recent_inf) %>% as.data.frame() %>% select(!label.x)
+  # dist_tbl[inf_matrix>0.5] <- Inf # set distance in distance matrix to be Inf if residents are roommates
+   
+  vacc_matrix <- tbl%>% 
+    select(label.x, label.y, prop_recent_vacc) %>% 
+    pivot_wider(id_cols = label.x, names_from = label.y, values_from = prop_recent_vacc) %>% as.data.frame() %>% select(!label.x)
+  dist_tbl[vacc_matrix<0.1] <- Inf # set distance in distance matrix to be Inf if residents are roommates
   
   dist_tbl
 }
@@ -287,5 +331,5 @@ full_match %>% select(group, case, test.Day, Institution, BuildingId, n_mean, ha
 
 # change file path based on matching specifications
 # primary analysis saves as matched_building_3_7days-12matching-[date].csv
-full_match %>% select(!c(n, Day, Night)) %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building2person_120324.csv")
+full_match %>% select(!c(n, Day, Night)) %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building2person_matchinfvacc_120524.csv")
 

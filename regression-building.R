@@ -6,7 +6,7 @@ library(readr)
 library(lubridate)
 library(survival)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_withexposure120224.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_withexposure120424.csv")
 
 data%>%ggplot(aes(mean_vacc_3month)) + geom_histogram() + 
   scale_x_continuous("Proportion with vaccine within 3 months", limits=c(0,100)) + 
@@ -52,13 +52,13 @@ data <- data %>% mutate(mean_inf_6month_cut = cut(mean_inf_6month,  c(0,10,25,10
 data <- data %>% mutate(mean_vacc_1month_cut = cut(mean_vacc_1month, seq(0,100,25),right = F, include.lowest = T))
 data <- data %>% mutate(mean_protection_cut = cut(mean_protection, seq(0,100,25),right = F, include.lowest = T))
 
-data <- data %>% mutate(mean_vacc_3month_cut = cut(mean_vacc_3month, quantile(mean_vacc_3month, na.rm=T),right = F, include.lowest = T))
-data <- data %>% mutate(mean_vacc_6month_cut = cut(mean_vacc_6month, quantile(mean_vacc_6month, na.rm=T),right = F, include.lowest = T))
+data <- data %>% mutate(mean_vacc_3month_cut = cut(mean_vacc_3month, seq(0,100,25),right = F, include.lowest = T))
+data <- data %>% mutate(mean_vacc_6month_cut = cut(mean_vacc_6month, seq(0,100,25),right = F, include.lowest = T))
 
-data <- data %>% mutate(mean_infvacc_3month_cut = cut(mean_infvacc_3month, quantile(mean_infvacc_3month, na.rm=T),right = F, include.lowest = T))
-data <- data %>% mutate(mean_infvacc_6month_cut = cut(mean_infvacc_6month, quantile(mean_infvacc_6month, na.rm=T),right = F, include.lowest = T))
+data <- data %>% mutate(mean_infvacc_3month_cut = cut(mean_infvacc_3month, seq(0,100,25),right = F, include.lowest = T))
+data <- data %>% mutate(mean_infvacc_6month_cut = cut(mean_infvacc_6month, seq(0,100,25),right = F, include.lowest = T))
 
-data <- data %>% mutate(mean_protection_cut = cut(mean_protection, quantile(mean_protection, na.rm=T),right = F, include.lowest = T))
+data <- data %>% mutate(mean_protection_cut = cut(mean_protection, seq(0,100,25),right = F, include.lowest = T))
 
 inf <- read_csv("D:/CCHCS_premium/st/cleaned-data/infection_data051324.csv") %>% filter(Day <= "2022-12-15") %>%
   select(ResidentId, Day) %>% rename(new.inf.roommate=Day)
@@ -90,6 +90,23 @@ format_results <- function(model) {
   res %>% select(x, point, lb, ub)
 }
 
+results <- NULL
+for (i in 1:35) {
+  subset <- data %>% filter(Institution!=i)
+  if (nrow(subset)>0) {
+    # n_tbl <- subset %>% group_by(mean_vacc_3month_cut) %>% 
+    #   summarise(n=n()) %>% 
+    #   complete(mean_vacc_3month, fill = list(n = 0)) 
+    res <- format_results(clogit(case ~ mean_vacc_3month + 
+                            mean_inf_6month_cut + 
+                            age + risk + 
+                            age.roommate + risk.roommate +
+                            strata(group), data=subset))[1,]
+    results <- rbind(results, cbind(res, Institution=i, n=nrow(subset)))
+  }
+}
+rownames(results) <- NULL
+results
 
 # main model - binary vaccine and binary infection status
 model <- clogit(case ~ mean_protection + 
