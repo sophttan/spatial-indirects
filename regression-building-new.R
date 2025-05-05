@@ -1,0 +1,134 @@
+# Sophia Tan 3/4/24
+# Main regression results
+
+library(tidyverse)
+library(readr)
+library(lubridate)
+library(survival)
+
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_withexposure120224.csv")
+data <- data %>% mutate(InstitutionBuildingID=paste0(Institution, "+", BuildingId))
+
+data <- data %>% mutate(any_vacc_cut = cut(any_vacc, seq(0,1,.25),right = F, include.lowest = T))
+data <- data %>% mutate(boosted_cut = cut(boosted, seq(0,1,.25),right = F, include.lowest = T))
+data <- data %>% mutate(recent_1mo_vacc_cut = cut(recent_1mo_vacc, seq(0,1,.25),right = F, include.lowest = T))
+data <- data %>% mutate(recent_3mo_vacc_cutold = cut(recent_3mo_vacc, seq(0,1,.25),right = F, include.lowest = T))
+data <- data %>% mutate(recent_6mo_vacc_cut = cut(recent_6mo_vacc, seq(0,1,.25),right = F, include.lowest = T))
+data <- data %>% mutate(recent_1yr_vacc_cut = cut(recent_1yr_vacc, seq(0,1,.25),right = F, include.lowest = T))
+
+data <- data %>% mutate(recent_3mo_vacc_cut = cut(recent_3mo_vacc, c(0, 0.05, .25, 0.5, 1),right = F, include.lowest = T))
+
+# function to clean results 
+format_results <- function(model) {
+  res <- (exp(coef(model))%>%cbind(exp(confint(model))) %>% as.data.frame())
+  
+  res <- res %>% mutate(x=rownames(res))
+  names(res) <- c("point", "lb", "ub", "x")
+  
+  res %>% select(x, point, lb, ub)
+}
+
+
+data <- data %>% mutate(mean_time=if_else(prop_prior_inf==0, 2000, mean_time))
+data <- data %>% mutate(variant=case_when(test.Day<"2021-06-01"~"alpha",
+                                          test.Day<"2021-12-15"~"delta",
+                                          T~"omicron"))
+
+fit <- mgcv::gam(formula = case ~ s(recent_1mo_vacc, bs="cr") + 
+                   n_mean + prop_prior_inf + mean_time +  prop_recent_inc + 
+                   dose.roommate.adjusted + has.prior.inf.roommate + 
+                   num_dose_adjusted + has.prior.inf + 
+                   age + age.roommate + risk + risk.roommate +
+                   factor(variant) + 
+                   factor(level) + factor(building_level) + 
+                   factor(InstitutionBuildingID) + factor(housing_label),family="binomial",data=data)
+plot(fit, trans=plogis, rug=T, se = T, 
+     xlab="Proportion of building with\nvaccination in last 1 month",
+     ylab="Risk of SARS-CoV-2 infection")
+
+fit <- mgcv::gam(formula = case ~ s(recent_3mo_vacc, bs="cr") + 
+                   n_mean + prop_prior_inf + mean_time +  prop_recent_inc + 
+                   dose.roommate.adjusted + has.prior.inf.roommate + 
+                   num_dose_adjusted + has.prior.inf + 
+                   age + age.roommate + risk + risk.roommate + 
+                   factor(variant) + 
+                   factor(level) + factor(building_level) + 
+                   factor(InstitutionBuildingID) + factor(housing_label),family="binomial",data=data)
+plot(fit, trans=plogis, rug=T, se = T, 
+     xlab="Proportion of building with\nvaccination in last 3 months",
+     ylab="Risk of SARS-CoV-2 infection")
+
+fit <- mgcv::gam(formula = case ~ s(recent_6mo_vacc, bs="cr") + 
+                   n_mean + prop_prior_inf + mean_time +  prop_recent_inc + 
+                   dose.roommate.adjusted + has.prior.inf.roommate + 
+                   num_dose_adjusted + has.prior.inf + 
+                   age + age.roommate + risk + risk.roommate + 
+                   factor(variant) + 
+                   factor(level) + factor(building_level) + 
+                   factor(InstitutionBuildingID) + factor(housing_label),family="binomial",data=data)
+plot(fit, trans=plogis, rug=T, se = T, 
+     xlab="Proportion of building with\nvaccination in last 6 months",
+     ylab="Risk of SARS-CoV-2 infection")
+
+fit <- glm(formula = case ~ recent_1mo_vacc_cut + n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+             dose.roommate.adjusted + has.prior.inf.roommate + 
+             num_dose_adjusted + has.prior.inf + 
+             age + age.roommate + risk + risk.roommate + 
+             factor(variant) + 
+             factor(InstitutionBuildingID) +  factor(level) + factor(building_level) + 
+             factor(housing_label),family="binomial",data=data)
+coef_binary_robust <- coeftest(fit, vcov. = vcovCL(fit, cluster = data$InstitutionBuildingID))
+format_results(coef_binary_robust)[2:4,]
+
+fit <- glm(formula = case ~ recent_3mo_vacc_cutold + n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+             dose.roommate.adjusted + has.prior.inf.roommate + 
+             num_dose_adjusted + has.prior.inf + 
+             age + age.roommate + risk + risk.roommate + 
+             factor(variant) + 
+             factor(InstitutionBuildingID) +  factor(level) + factor(building_level) + 
+             factor(housing_label),family="binomial",data=data)
+coef_binary_robust <- coeftest(fit, vcov. = vcovCL(fit, cluster = data$InstitutionBuildingID))
+format_results(coef_binary_robust)[2:4,]
+
+fit <- glm(formula = case ~ recent_6mo_vacc_cut + n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+             dose.roommate.adjusted + has.prior.inf.roommate + 
+             num_dose_adjusted + has.prior.inf + 
+             age + age.roommate + risk + risk.roommate + 
+             factor(variant) + 
+             factor(InstitutionBuildingID) +  factor(level) + factor(building_level) + 
+             factor(housing_label),family="binomial",data=data)
+coef_binary_robust <- coeftest(fit, vcov. = vcovCL(fit, cluster = data$InstitutionBuildingID))
+format_results(coef_binary_robust)[2:4,]
+
+
+model <- clogit(case ~ recent_1mo_vacc_cut + 
+                  n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                  age + risk + 
+                  age.roommate + risk.roommate + strata(group), data=data)
+format_results(model)
+
+
+model <- clogit(case ~ recent_3mo_vacc_cut + 
+                  n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                  age + risk + 
+                  age.roommate + risk.roommate + strata(group), data=data)
+format_results(model)[1:5,]
+
+model <- clogit(case ~ recent_6mo_vacc_cut + 
+                  n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                  age + risk + 
+                  age.roommate + risk.roommate + strata(group), data=data)
+format_results(model)
+
+
+
+
+(data %>% group_by(group) %>% arrange(desc(case)) %>% 
+  mutate(diff=recent_3mo_vacc[1]-recent_3mo_vacc) %>% 
+  filter(case!=1) %>% select(ResidentId, test.Day, recent_3mo_vacc, diff))$diff%>%summary()
+
+data %>% group_by(group) %>% arrange(desc(case)) %>% summarise(case=recent_3mo_vacc[1], control=list(recent_3mo_vacc[2:n()])) %>% view()
+data %>% group_by(group) %>% arrange(desc(case)) %>% filter(all(recent_3mo_vacc_cutold==first(recent_3mo_vacc_cutold)))
+
+
+data %>% group_by(group) %>% arrange(desc(case)) %>% filter(all(recent_1mo_vacc_cut==first(recent_1mo_vacc_cut)))

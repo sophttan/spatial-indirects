@@ -6,9 +6,136 @@ library(readr)
 library(lubridate)
 library(MatchIt)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building2person_matchinfvacc_120524.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_stricter_no_buildingmatch_limitedrepeatcasecontrol043025.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_after120121_building2person_loosebuildgroup_matchinf_prev_time_inc_scale2_91_91_182_20_abs5caliper_limitedrepeat_040225.csv")
 
 data
+
+housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc.csv")
+housing <- housing %>%
+  group_by(ResidentId) %>% arrange(ResidentId, Day) %>%
+  fill(last_inf_Day, .direction="down") %>% 
+  mutate(time_since_inf = as.numeric(Day-last_inf_Day)-14,
+         has_prior_inf=if_else(!last_inf_Day%>%is.na(),T,F))
+housing # has fixed prior infection
+housing %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-050125.csv")
+
+activity_total <- read_csv("D:/CCHCS_premium/st/indirects/spatial/activity_full.csv")
+
+data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-6, max_Day=test.Day-3) %>% 
+  rowwise() %>%
+  slice(rep(1, 4)) %>%
+  group_by(row_label) %>%
+  mutate(exp_date = seq(min_Day[1], max_Day[1], by = "days")) %>%
+  ungroup() %>%
+  select(-row_label) 
+
+data <- data %>% select(!contains("roommate"))
+
+housing <- housing %>% rename_with(function(x){paste0(x,".roommate")})
+housing <- housing %>% rename("Roommate"="ResidentId.roommate",
+                              "Day"="Day.roommate",
+                              "RoomId"="RoomId.roommate",
+                              "Institution"="Institution.roommate",
+                              "BuildingId"="BuildingId.roommate")
+housing <- housing %>% left_join(activity_total%>%mutate(Day=as.Date(Day)), by=c("Roommate"="ResidentId", "Day"))
+data <- data %>% left_join(housing, by=c("Institution", "BuildingId", "RoomId", "exp_date"="Day"), suffix = c("",".roommate")) 
+data <- data %>% group_by(ResidentId, test.Day, exp_date) %>% filter(ResidentId!=Roommate)
+data <- data %>%
+  replace_na(list(ActivityMinutes=0))%>%
+  group_by(ResidentId, test.Day, exp_date) %>% 
+  mutate(n=n(), 
+            ActivityMinutes=mean(ActivityMinutes),
+            any_vacc=mean(has_prior_vacc.roommate),
+            boosted=sum(dose.adjusted.roommate>2,na.rm=T)/n,
+            recent_1mo_vacc=sum(time_since_vacc.roommate<=30,na.rm=T)/n,
+            recent_3mo_vacc=sum(time_since_vacc.roommate<=91,na.rm=T)/n,
+            recent_6mo_vacc=sum(time_since_vacc.roommate<=182,na.rm=T)/n,
+            recent_1yr_vacc=sum(time_since_vacc.roommate<=365,na.rm=T)/n,
+            mean_time_vacc=mean(time_since_vacc.roommate,na.rm=T),
+            prop_prior_inf=mean(has_prior_inf.roommate),
+            mean_time_inf=mean(time_since_inf.roommate,na.rm=T),
+            recent_1mo_inf=sum(time_since_inf.roommate<=30,na.rm=T)/n,
+            recent_3mo_inf=sum(time_since_inf.roommate<=91,na.rm=T)/n,
+            recent_6mo_inf=sum(time_since_inf.roommate<=182,na.rm=T)/n,
+            recent_1yr_inf=sum(time_since_inf.roommate<=365,na.rm=T)/n,
+            prop_prior_infvacc=mean(has_prior_inf.roommate|has_prior_vacc.roommate),
+            mean_time_infvacc=mean(pmin(time_since_vacc.roommate, time_since_inf.roommate,na.rm=T)),
+            recent_1mo_infvacc=sum(time_since_inf.roommate<=30|time_since_vacc.roommate<=30,na.rm=T)/n,
+            recent_3mo_infvacc=sum(time_since_inf.roommate<=91|time_since_vacc.roommate<=91,na.rm=T)/n,
+            recent_6mo_infvacc=sum(time_since_inf.roommate<=182|time_since_vacc.roommate<=182,na.rm=T)/n,
+            recent_1yr_infvacc=sum(time_since_inf.roommate<=365|time_since_vacc.roommate<=365,na.rm=T)/n) %>%
+  summarise_all(first)
+data <- data %>% group_by(ResidentId, test.Day) %>% 
+  mutate_at(c("any_vacc", "boosted", "recent_1mo_vacc", "recent_3mo_vacc", "recent_6mo_vacc", "recent_1yr_vacc", "mean_time_vacc", 
+                 "prop_prior_inf", "recent_1mo_inf", "recent_3mo_inf", "recent_6mo_inf", "recent_1yr_inf", "mean_time_inf",
+                 "prop_prior_infvacc", "mean_time_infvacc", "recent_1mo_infvacc", "recent_3mo_infvacc", "recent_6mo_infvacc", "recent_1yr_infvacc", "ActivityMinutes"),mean,na.rm=T)%>%
+  summarise_all(first)
+data <- data %>% ungroup()
+
+data_activity <- data %>% left_join(activity_total%>%mutate(Day=as.Date(Day))) %>% 
+  mutate(ActivityMinutes=if_else(!Day%>%is.na()&Day<=test.Day&test.Day-Day<7, ActivityMinutes, 0),
+         activities=if_else(ActivityMinutes==0,"",activities))
+data_activity_summary <- data_activity %>% 
+  group_by(ResidentId, test.Day) %>% 
+  mutate(activities=paste(activities,collapse="|"),
+         ActivityMinutes=sum(ActivityMinutes,na.rm=T)) %>% summarise_all(first)
+data <- data_activity_summary
+
+
+housing <- housing %>% rename_with(function(x){paste0(x,".coresident")})
+housing <- housing %>% rename("Coresident"="ResidentId.coresident",
+                              "Day"="Day.coresident",
+                              "RoomId"="RoomId.coresident",
+                              "Institution"="Institution.coresident",
+                              "BuildingId"="BuildingId.coresident")
+data <- data %>% left_join(housing, by=c("Institution", "BuildingId", "exp_date"="Day"), suffix = c("",".coresident")) 
+data <- data %>% group_by(ResidentId, test.Day, exp_date) %>% filter(RoomId!=RoomId.coresident)
+data <- data %>%
+  group_by(ResidentId, test.Day, exp_date) %>% 
+  mutate(n=n(), 
+         any_vacc=mean(has_prior_vacc.coresident),
+         boosted=sum(dose.adjusted.coresident>2,na.rm=T)/n,
+         recent_1mo_vacc=sum(time_since_vacc.coresident<=30,na.rm=T)/n,
+         recent_3mo_vacc=sum(time_since_vacc.coresident<=91,na.rm=T)/n,
+         recent_6mo_vacc=sum(time_since_vacc.coresident<=182,na.rm=T)/n,
+         recent_1yr_vacc=sum(time_since_vacc.coresident<=365,na.rm=T)/n,
+         mean_time_vacc=mean(time_since_vacc.coresident,na.rm=T),
+         prop_prior_inf=mean(has_prior_inf.coresident),
+         mean_time_inf=mean(time_since_inf.coresident,na.rm=T),
+         recent_1mo_inf=sum(time_since_inf.coresident<=30,na.rm=T)/n,
+         recent_3mo_inf=sum(time_since_inf.coresident<=91,na.rm=T)/n,
+         recent_6mo_inf=sum(time_since_inf.coresident<=182,na.rm=T)/n,
+         recent_1yr_inf=sum(time_since_inf.coresident<=365,na.rm=T)/n,
+         prop_prior_infvacc=mean(has_prior_inf.coresident|has_prior_vacc.coresident),
+         mean_time_infvacc=mean(pmin(time_since_vacc.coresident, time_since_inf.coresident,na.rm=T)),
+         recent_1mo_infvacc=sum(time_since_inf.coresident<=30|time_since_vacc.coresident<=30,na.rm=T)/n,
+         recent_3mo_infvacc=sum(time_since_inf.coresident<=91|time_since_vacc.coresident<=91,na.rm=T)/n,
+         recent_6mo_infvacc=sum(time_since_inf.coresident<=182|time_since_vacc.coresident<=182,na.rm=T)/n,
+         recent_1yr_infvacc=sum(time_since_inf.coresident<=365|time_since_vacc.coresident<=365,na.rm=T)/n) %>%
+  summarise_all(first)
+gc()
+data <- data %>% group_by(ResidentId, test.Day) %>% 
+  mutate_at(c("any_vacc", "boosted", "recent_1mo_vacc", "recent_3mo_vacc", "recent_6mo_vacc", "recent_1yr_vacc", "mean_time_vacc", 
+              "prop_prior_inf", "recent_1mo_inf", "recent_3mo_inf", "recent_6mo_inf", "recent_1yr_inf", "mean_time_inf",
+              "prop_prior_infvacc", "mean_time_infvacc", "recent_1mo_infvacc", "recent_3mo_infvacc", "recent_6mo_infvacc", "recent_1yr_infvacc"),mean,na.rm=T)%>%
+  summarise_all(first)
+gc()
+data <- data %>% ungroup()
+
+
+data <- data %>% left_join(housing %>% select(!n), by=c("Institution", "BuildingId"))
+data <- data %>% mutate(min_Day=Day-6, max_Day=Day-3)
+data_filtered <- data %>% filter(Day>=min_Day&Day<=max_Day)
+
+data2 <- data_filtered %>% group_by(id) %>% 
+  mutate_at(c("any_vacc", "boosted", "recent_1mo_vacc", "recent_3mo_vacc", 
+              "recent_6mo_vacc", "recent_1yr_vacc", "mean_time_vacc", "prop_prior_inf.y", "mean_time_inf"),
+            mean) %>% 
+  summarise_all(first)
+
+data <- data2
+gc()
 
 # data <- data %>% select(!c(Roommate, age.roommate, age.roommate.scale, risk.start.roommate, risk.end.roommate, risk.roommate, risk.roommate.scale))
 
@@ -17,23 +144,30 @@ housing <- NULL
 for(i in 1:4){
   housing <- rbind(housing, read_csv(paste0("D:/CCHCS_premium/st/leaky/raw-data/housing_subset", i,".csv")))
 }
+
+housing <- housing %>% mutate(Day=Night+1)
+
+incarcerated_later <- (housing %>% group_by(ResidentId) %>% summarise(Day=min(Day)) %>% filter(Day>="2020-04-01"))$ResidentId
+
 # keep only pandemic housing data
-housing <- housing %>% filter(Night>="2021-12-01") %>% filter(Night <= "2022-12-15") %>% mutate(Day=Night+1)
+housing <- housing %>% filter(Night>="2020-11-15") %>% filter(Night <= "2022-12-15")
 gc()
 
 housing
 
+(data$ResidentId%in%incarcerated_later)%>%sum()
+(data$Roommate%in%incarcerated_later)%>%sum()
+
 roommate_data <- data %>% select(group, id, ResidentId, test.Day, Institution, BuildingId, RoomId)
 roommate_data
-
 
 vaccine <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/complete_vaccine_data121523.csv") 
 inf <- read_csv("D:/CCHCS_premium/st/cleaned-data/infection_data051324.csv") %>% filter(Day <= "2022-12-15") %>%
   select(ResidentId, Day) %>% rename(last.inf.coresident=Day)
 
 vaccine <- vaccine %>% 
-  filter(Date <= "2022-12-15") %>% select(ResidentId, Date_offset, num_dose, full_vacc) %>%
-  rename(last.vacc.coresident=Date_offset,
+  filter(Date <= "2022-12-15") %>% select(ResidentId, Date, num_dose, full_vacc) %>%
+  rename(last.vacc.coresident=Date,
          dose.coresident=num_dose,
          full_vacc.coresident=full_vacc)
 
@@ -72,7 +206,7 @@ add_vacc_covariates <- function(data) {
 }
 
 final_data <- NULL
-for(i in seq(0,3300,300)) {
+for(i in seq(0,9900,300)) {
   gc()
   test <- roommate_data %>% filter(id>=i & id<(i+300))
   print(min(test$id))
@@ -89,12 +223,33 @@ names(final_data)
 final_data_full %>% 
   select(!c(subclass, key, duplicate,RoomId.x)) %>%
   rename("RoomId.coresident"="RoomId.y") %>%
-  write_csv("D:/CCHCS_premium/st/indirects/spatial/building_coresidents_matchinfvacc_fullcovariates_120524.csv")
+  write_csv("D:/CCHCS_premium/st/indirects/spatial/building_coresidents_fullcovariates_121124.csv")
 
 
-
+housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/full-housing-test-vacc-security-111520-120121.csv")
+housing <- housing %>% select(ResidentId, RoomId, Institution, BuildingId, last_vacc, last.dose, dose.adjusted, time_since_vacc, num_pos, last_inf, last_inf_Day)
+data <- data %>% left_join(housing, by=c("Institution", "BuildingId"))
 
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/building_coresidents_fullcovariates_120424.csv")
+data <- data %>% mutate(last.vacc.coresident.admin=last.vacc.coresident-14)
+
+vaccine <- vaccine %>% 
+  filter(last.vacc.coresident <= "2022-12-15") %>% select(ResidentId, last.vacc.coresident, dose.coresident) %>%
+  rename(last.vacc.coresident.admin=last.vacc.coresident,
+         dose.coresident.admin=dose.coresident)
+
+data <- data %>% mutate(dose.coresident.next=case_when(dose.coresident%>%is.na()~1,
+                                                       T~dose.coresident+1))
+
+data <- data %>% left_join(vaccine, by=c("ResidentId", "dose.coresident.next"="dose.coresident.admin"))
+data <- data %>% 
+  mutate(last.vacc.coresident.admin.y=if_else(last.vacc.coresident.admin.y>test.Day, NA, last.vacc.coresident.admin.y),
+         dose.coresident.next=if_else(last.vacc.coresident.admin.y%>%is.na(), NA, dose.coresident.next)) %>%
+  mutate(last.vacc.coresident.admin=pmax(last.vacc.coresident.admin.x, last.vacc.coresident.admin.y,na.rm=T))
+data <- data %>% select(!c(last.vacc.coresident.admin.x, last.vacc.coresident.admin.y))
+data <- data %>% mutate(time_since_vacc.coresident.admin = ((difftime(test.Day, last.vacc.coresident.admin, units = "day")%>%as.numeric())/30.437)%>%floor()) 
+
+
 
 # check_similarity <- data %>% 
 #   group_by(id, Coresident) %>% 
@@ -138,7 +293,7 @@ data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/building_coresidents_ful
 
 
 data_simple_defs <- data %>% 
-  select(!c(Coresident, RoomId.coresident, 
+  select(!c(Coresident, 
             last.inf.coresident, current.inf.coresident, has.prior.inf.coresident, 
             last.vacc.coresident, dose.coresident, full_vacc.coresident, has.vacc.coresident.binary, dose.coresident.adjusted)) %>%
   group_by(across(-contains("coresident"))) %>% 
@@ -163,7 +318,7 @@ data_simple_defs <- data %>%
             mean_infvacc_3month = mean(prop_infvacc_3month),
             mean_infvacc_6month = mean(prop_infvacc_6month))
 
-data_with_exposure <- data %>% left_join(roommate_data_simple_defs) %>% 
+data <- data %>% 
   mutate(month = format(test.Day, "%b-01-%y") %>% as.Date("%b-%d-%y"))
 
 data_with_exposure %>%
@@ -208,11 +363,12 @@ roommate_data_waning_defs <- roommate_data_full %>% group_by(group, id, Day) %>%
   group_by(group, id) %>%
   summarise(mean_protection=mean(protection))
 
-data_with_exposure <- data_simple_defs %>% left_join(roommate_data_waning_defs)
+data_with_exposure <- data %>% left_join(roommate_data_waning_defs) %>%
+  mutate(month = format(test.Day, "%b-01-%y") %>% as.Date("%b-%d-%y"))
 
 data_with_exposure %>%
   ggplot(aes(month, mean_protection, group=month)) + geom_boxplot() +
   scale_x_date("Month", breaks = "1 month", date_labels = "%b %y") +
   scale_y_continuous("Average dorm protection against SARS-CoV-2 infection")
 
-data_with_exposure %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_withexposure120424.csv")
+data_with_exposure %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_withexposure021125.csv")

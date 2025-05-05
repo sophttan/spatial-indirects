@@ -128,14 +128,15 @@ write_csv(format_results(model), here::here(paste0("results/", analysis, "/binar
 
 
 model <- clogit(case ~ mean_vacc_1month_cut + 
-                  current.inf + age + risk + 
+                  mean_inf_6month +
+                  age + risk + 
                   age.roommate + risk.roommate +
                   strata(group), data=data)
 format_results(model)
 
 model <- clogit(case ~ mean_vacc_3month_cut + 
                   mean_inf_6month + 
-                  current.inf + age + risk + 
+                  age + risk + 
                   age.roommate + risk.roommate +
                   strata(group), data=data)
 
@@ -156,7 +157,7 @@ format_results(model)
 write_csv(format_results(model), here::here(paste0("results/", analysis, "/binary-results.csv")))
 
 model <- clogit(case ~ mean_vacc_6month_cut + 
-                  age + risk + 
+                  mean_inf_6month + age + risk + 
                   age.roommate + risk.roommate +
                   strata(group), data=data)
 format_results(model)
