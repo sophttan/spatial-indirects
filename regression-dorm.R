@@ -129,7 +129,7 @@ rownames(mo6)<-NULL
 cond_results <- rbind(mo1%>%mutate(analysis="1 month"), 
                       mo3%>%mutate(analysis="3 month"), 
                       mo6%>%mutate(analysis="6 month"))
-cond_results %>% write_csv(here::here("results/dorm/loose_institution_30daywindow_casecontrol_conditional.csv"))
+cond_results %>% write_csv(here::here("results/dorm/loose_institution_7daywindow_casecontrol_conditional.csv"))
 
 rownames(uncondmo1)<-NULL
 rownames(uncondmo3)<-NULL
@@ -137,7 +137,7 @@ rownames(uncondmo6)<-NULL
 uncond_results <- rbind(uncondmo1%>%mutate(analysis="1 month")%>%filter(!grepl("Institution",x)), 
                       uncondmo3%>%mutate(analysis="3 month")%>%filter(!grepl("Institution",x)), 
                       uncondmo6%>%mutate(analysis="6 month")%>%filter(!grepl("Institution",x)))
-uncond_results %>% write_csv(here::here("results/dorm/loose_institution_30daywindow_casecontrol_unconditional.csv"))
+uncond_results %>% write_csv(here::here("results/dorm/loose_institution_7daywindow_casecontrol_unconditional.csv"))
 
 
 
