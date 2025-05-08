@@ -18,6 +18,12 @@ data <- data %>% mutate(recent_3mo_vacc_cut = cut(recent_3mo_vacc, seq(0,1,.25),
 data <- data %>% mutate(recent_6mo_vacc_cut = cut(recent_6mo_vacc, seq(0,1,.25),right = F, include.lowest = T))
 data <- data %>% mutate(recent_1yr_vacc_cut = cut(recent_1yr_vacc, seq(0,1,.25),right = F, include.lowest = T))
 
+data <- data %>% mutate(any_flu_cut = cut(any_flu, seq(0,1,.25),right = F, include.lowest = T))
+data <- data %>% mutate(recentflu_1mo_vacc_cut = cut(recentflu_1mo_vacc, seq(0,1,.25),right = F, include.lowest = T))
+data <- data %>% mutate(recentflu_3mo_vacc_cut = cut(recentflu_3mo_vacc, seq(0,1,.25),right = F, include.lowest = T))
+data <- data %>% mutate(recentflu_6mo_vacc_cut = cut(recentflu_6mo_vacc, seq(0,1,.25),right = F, include.lowest = T))
+data <- data %>% mutate(recentflu_1yr_vacc_cut = cut(recentflu_1yr_vacc, seq(0,1,.25),right = F, include.lowest = T))
+
 data <- data %>% mutate(mean_time_inf=if_else(prop_prior_inf==0, 2000, mean_time_inf))
 data <- data %>% mutate(variant=case_when(test.Day<"2021-06-01"~"alpha",
                                           test.Day<"2021-12-15"~"delta",
@@ -71,7 +77,7 @@ plot(fit, trans=plogis, rug=T, se = T,
      ylab="Risk of SARS-CoV-2 infection")
 
 # glm models
-fit <- glm(formula = case ~ recent_1mo_vacc_cut + prop_prior_inf + mean_time_inf + 
+fit <- glm(formula = case ~ recent_1mo_vacc_cut  + prop_prior_inf + mean_time_inf + 
              n + inc_late + 
              num_dose_adjusted + has.prior.inf + 
              age + risk + factor(variant) +
@@ -123,7 +129,7 @@ rownames(mo6)<-NULL
 cond_results <- rbind(mo1%>%mutate(analysis="1 month"), 
                       mo3%>%mutate(analysis="3 month"), 
                       mo6%>%mutate(analysis="6 month"))
-cond_results %>% write_csv(here::here("results/dorm/loose_institution_strictroom_30daywindow_casecontrol_conditional.csv"))
+cond_results %>% write_csv(here::here("results/dorm/loose_institution_30daywindow_casecontrol_conditional.csv"))
 
 rownames(uncondmo1)<-NULL
 rownames(uncondmo3)<-NULL
@@ -131,39 +137,12 @@ rownames(uncondmo6)<-NULL
 uncond_results <- rbind(uncondmo1%>%mutate(analysis="1 month")%>%filter(!grepl("Institution",x)), 
                       uncondmo3%>%mutate(analysis="3 month")%>%filter(!grepl("Institution",x)), 
                       uncondmo6%>%mutate(analysis="6 month")%>%filter(!grepl("Institution",x)))
-uncond_results %>% write_csv(here::here("results/dorm/loose_institution_strictroom_30daywindow_casecontrol_unconditional.csv"))
-
-
-make_tbl <- function(res, names, include_age_risk=T) {
-  res <- res %>% mutate(`Odds ratio (OR) (95% CI)` = paste0(signif(point,3), " (", signif(lb,3), ", ", signif(ub,3), ")"))
-  
-  if(include_age_risk) {
-    res$x <- c(names, "Age Case or control", "Age Roommate", 
-               "Severe COVID-19 risk score Case or control", "Severe COVID-19 risk score Roommate")
-  } else{
-    res <- res %>% filter(!grepl("(age|risk)", x))
-    res$x <- names
-  }
-  
-  res %>% select(1, ncol(.)) %>% rename(" "=x)
-}
-
-results <- make_tbl(results, c("Dorm vaccine coverage within last 1 month 25-50%",
-                    "50-75%",
-                    "75+",
-                    "Dorm vaccine coverage within last 3 months 25-50%",
-                    "50-75%",
-                    "75+",
-                    "Dorm vaccine coverage within last 6 months 25-50%",
-                    "50-75%",
-                    "75+"), F)
-rownames(results) <- NULL
-results %>% write_csv(here::here("results/dorm/loose_institution_strictroom_window_casecontrol_conditional.csv"))
+uncond_results %>% write_csv(here::here("results/dorm/loose_institution_30daywindow_casecontrol_unconditional.csv"))
 
 
 
 # activity logistic regression models
-model <- clogit(case ~ recent_1mo_vacc + prop_prior_inf + mean_time_inf + 
+model <- clogit(case ~ recent_1mo_vacc_cut*ActivityMinutes + prop_prior_inf + mean_time_inf + 
                   n + inc_late + 
                   age + risk + 
                   strata(group), data=data%>%mutate(ActivityHours=ActivityMinutes/60))
@@ -220,3 +199,32 @@ cond_results <- rbind(mo1_activity%>%mutate(analysis="1 month"),
                       mo3_activity%>%mutate(analysis="3 month"), 
                       mo6_activity%>%mutate(analysis="6 month"))
 cond_results %>% write_csv(here::here("results/dorm/loose_institution_7daywindow_casecontrol_conditional_activity.csv"))
+
+
+
+# conditional logistic regression models
+model <- clogit(case ~ recent_1mo_vacc_cut + recentflu_1yr_vacc_cut +  prop_prior_inf + mean_time_inf + 
+                  n + inc_late + 
+                  age + risk + 
+                  strata(group), data=data)
+mo1<-format_results(model)
+
+model <- clogit(case ~ recent_3mo_vacc_cut + recentflu_1yr_vacc_cut + prop_prior_inf + mean_time_inf + 
+                  n + inc_late + 
+                  age + risk + 
+                  strata(group), data=data)
+mo3<-format_results(model)
+
+model <- clogit(case ~ recent_6mo_vacc + recentflu_1yr_vacc + prop_prior_inf + mean_time_inf + 
+                  n + inc_late + 
+                  age + risk + 
+                  strata(group), data=data)
+mo6<-format_results(model)
+
+rownames(mo1)<-NULL
+rownames(mo3)<-NULL
+rownames(mo6)<-NULL
+cond_results <- rbind(mo1%>%mutate(analysis="1 month"), 
+                      mo3%>%mutate(analysis="3 month"), 
+                      mo6%>%mutate(analysis="6 month"))
+cond_results %>% write_csv(here::here("results/dorm/loose_institution_7daywindow_casecontrol_conditional_flu.csv"))
