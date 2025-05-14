@@ -123,6 +123,7 @@ housing_relevant_test_filtered_vacc %>% write_csv("D:/CCHCS_premium/st/indirects
 
 housing_relevant_test_filtered_vacc <- read_csv("D:/CCHCS_premium/st/indirects/spatial/full-housing-test-vacc-security-111520-120121.csv")
 housing_relevant_test_filtered_vacc_late <- read_csv("D:/CCHCS_premium/st/indirects/spatial/full-housing-test-vacc-security.csv")
+housing_relevant_test_filtered_vacc <- rbind(housing_relevant_test_filtered_vacc, housing_relevant_test_filtered_vacc_late)
 
 inf <- read_csv("D:/CCHCS_premium/st/cleaned-data/infection_data051324.csv") %>% filter(Day <= "2022-12-15")
 housing_relevant_test_filtered_vacc_inf <- housing_relevant_test_filtered_vacc %>% full_join(inf %>% select(ResidentId, Day, num_pos)) 

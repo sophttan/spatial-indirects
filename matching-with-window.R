@@ -13,7 +13,7 @@ library(lubridate)
 library(MatchIt)
 
 building_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/building_recent_infections-full120120.csv")
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_building2person_after120120.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_building2person_after120120-042825.csv")
 housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/housing_labels_group.csv")
 housing <- housing %>% 
   mutate(inst_group=if_else(inst_group=="S80"|inst_group=="S40", "S", inst_group),
@@ -212,6 +212,7 @@ data <- data %>% group_by(key) %>% mutate(num_key=n())
 
 
 cases <- NULL
+controls <- NULL
 # iterate to conduct distance based matching for each exact strata
 for (i in keep$key) {
   gc()
@@ -227,18 +228,21 @@ for (i in keep$key) {
   
   # check if there are any valid matches (any distance that is not Inf) and skip to next strata if no possible matches
   num_valid_matches <- distance_matrix[,(num_cases+1):nrow(for_matching_inst)] %>% as.matrix() %>% apply(1, FUN = function(x){sum(!is.infinite((x)))})
+  num_valid_matches_controls <- distance_matrix[,1:num_cases] %>% as.matrix() %>% apply(1, FUN = function(x){sum(!is.infinite((x)))})
   
-  for_matching_inst <- for_matching_inst %>% mutate(num_matches=num_valid_matches)
+  for_matching_inst <- for_matching_inst %>% mutate(num_matches=c(num_valid_matches[1:num_cases], num_valid_matches_controls[(num_cases+1):nrow(for_matching_inst)]))
   cases <- cases %>% rbind(for_matching_inst %>% filter(case==1))
+  controls <- controls %>% rbind(for_matching_inst %>% filter(case==0))
 }
 
 cases
+controls
 
-
-groups <- cases %>% group_by(Institution, BuildingId, key) %>% filter(n()>1) %>% group_keys()
-with_window <- NULL
-for (i in 1:nrow(groups)) {
-  d <- cases %>% filter(Institution==groups$Institution[i]&BuildingId==groups$BuildingId[i]&key==groups$key[i])
+# add key grouping if less restrictive
+groups_cases <- cases %>% group_by(Institution, BuildingId, key) %>% filter(n()>1) %>% group_keys()
+with_window_cases <- NULL
+for (i in 1:nrow(groups_cases)) {
+  d <- cases %>% filter(Institution==groups_cases$Institution[i]&BuildingId==groups_cases$BuildingId[i]&key==groups_cases$key[i])
   d <- d %>% arrange(test.Day, desc(num_matches))
   
   last_included_test <- d$test.Day[1]
@@ -253,18 +257,45 @@ for (i in 1:nrow(groups)) {
   }
   
   d$keep <- keep_vector
-  with_window <- rbind(with_window, d)
+  with_window_cases <- rbind(with_window_cases, d)
 }
 
-with_window <- rbind(with_window, cases %>% group_by(Institution, BuildingId, key) %>% filter(n()==1) %>% mutate(keep=T))
-with_window %>% select(Institution, BuildingId, test.Day, num_matches, keep) 
-with_window %>% group_by(Institution, BuildingId) %>% filter(n()>1 & any(key%>%is.na()))  %>% select(Institution, BuildingId, test.Day, key, keep) 
+with_window_cases <- rbind(with_window_cases, cases %>% group_by(Institution, BuildingId, key) %>% filter(n()==1) %>% mutate(keep=T))
+with_window_cases %>% select(Institution, BuildingId, RoomId, test.Day, num_matches, keep) 
+with_window_cases %>% group_by(Institution, BuildingId, key) %>% filter(n()>1 & any(key%>%is.na()))  %>% select(Institution, BuildingId, RoomId, test.Day, key, keep) 
 
-with_window %>% filter(num_matches>0&keep)
+with_window_cases %>% filter(num_matches>0&keep)
 
 
-data <- data %>% filter(case==0) %>% rbind(with_window %>% filter(num_matches>0&keep) %>% select(names(data)))
+groups_controls <- controls %>% group_by(Institution, BuildingId, key) %>% filter(n()>1) %>% group_keys()
+with_window_controls <- NULL
+for (i in 1:nrow(groups_controls)) {
+  d <- controls %>% filter(Institution==groups_controls$Institution[i]&BuildingId==groups_controls$BuildingId[i]&key==groups_controls$key[i])
+  d <- d %>% arrange(test.Day, desc(num_matches))
+  
+  last_included_test <- d$test.Day[1]
+  keep_vector <- NULL
+  
+  for (j in 1:nrow(d)) {
+    include_test <- if_else(d$test.Day[j]-last_included_test>=7, T, F)
+    if(include_test) {
+      last_included_test <- d$test.Day[j]
+    }
+    keep_vector <- c(keep_vector, if_else(j==1, T, include_test))
+  }
+  
+  d$keep <- keep_vector
+  with_window_controls <- rbind(with_window_controls, d)
+}
 
+with_window_controls <- rbind(with_window_controls, controls %>% group_by(Institution, BuildingId, key) %>% filter(n()==1) %>% mutate(keep=T))
+with_window_controls %>% select(Institution, BuildingId, RoomId, test.Day, num_matches, keep) 
+with_window_controls %>% group_by(Institution, BuildingId, RoomId) %>% filter(n()>1 & any(key%>%is.na()))  %>% select(Institution, BuildingId, RoomId, test.Day, key, keep) 
+
+with_window_controls %>% filter(num_matches>0&keep)
+
+data <- rbind(with_window_cases %>% filter(num_matches>0&keep) %>% select(names(data)),
+              with_window_controls %>% filter(num_matches>0&keep) %>% select(names(data)))
 
 
 # matching ratio (can be changed)
@@ -438,5 +469,5 @@ full_match %>% select(group, case, test.Day, Institution, BuildingId, n_mean, ha
 
 # change file path based on matching specifications
 # primary analysis saves as matched_building_3_7days-12matching-[date].csv
-full_match %>% select(!c(n, Day, Night)) %>% as.data.frame() %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_after120121_building2person_loosebuildgroup_matchinf_prev_time_inc_scale2_91_91_182_20_abs5caliper_limitedrepeat_040225.csv")
+full_match %>% select(!c(n, Day, Night)) %>% as.data.frame() %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_after120121_building2person_loosebuildgroup_matchinf_prev_time_inc_scale2_91_91_182_20_abs5caliper_limitedrepeatcasecontrol_051325.csv")
 

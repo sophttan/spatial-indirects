@@ -15,7 +15,7 @@ library(MatchIt)
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_dorm_after120120.csv")
 
 dorm <- read_csv("D:/CCHCS_premium/st/indirects/spatial/room_inc_late.csv")
-room_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-050125.csv")
+room_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-050525.csv")
 # room_recent_inf_summary <- room_recent_inf_summary %>% select(ResidentId, Institution, BuildingId, RoomId, Day, inc_late, time_since_inf, has_prior_inf, last_inf_Day)
 # room_recent_inf_summary <- room_recent_inf_summary %>%
 #   group_by(ResidentId) %>% arrange(ResidentId, Day) %>%
