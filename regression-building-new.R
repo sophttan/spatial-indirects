@@ -154,3 +154,106 @@ model <- clogit(case ~ recent_6mo_vacc +
                   age + risk + 
                   age.roommate + risk.roommate + strata(group), data=data)
 mo6<-format_results(model)
+
+
+
+data <- data %>% mutate(recent_1mo_vacc_cut_fix = cut(recent_1mo_vacc, c(0, .25, .5, 1),right = F, include.lowest = T))
+data <- data %>% mutate(recent_3mo_vacc_cut_fix = cut(recent_3mo_vacc, c(0, .25, .5, 1),right = F, include.lowest = T))
+data <- data %>% mutate(recent_6mo_vacc_cut_fix = cut(recent_6mo_vacc, c(0, .25, .5, 1),right = F, include.lowest = T))
+
+
+model <- clogit(case ~ recent_1mo_vacc_cut_fix + 
+                  n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                  age + risk + 
+                  age.roommate + risk.roommate + strata(group), data=data)
+mo1<-format_results(model)
+
+model <- clogit(case ~ recent_3mo_vacc_cut_fix + 
+                  n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                  age + risk + 
+                  age.roommate + risk.roommate + strata(group), data=data)
+mo3<-format_results(model)
+
+model <- clogit(case ~ recent_6mo_vacc_cut_fix + 
+                  n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                  age + risk + 
+                  age.roommate + risk.roommate + strata(group), data=data)
+mo6<-format_results(model)
+
+cond_results <- rbind(mo1%>%mutate(analysis="1 month"), 
+                      mo3%>%mutate(analysis="3 month"), 
+                      mo6%>%mutate(analysis="6 month"))
+cond_results %>% write_csv(here::here("results/building/7daywindow_casecontrol_conditional_newbin.csv"))
+
+
+data <- data %>% mutate(activity=if_else(ActivityMinutes<75, "low", "high") %>% factor(levels = c("low","high")))
+
+# activity subset logistic regression models
+low_model <- clogit(case ~ recent_1mo_vacc_cut_fix +  
+                      n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                      age + risk + 
+                      age.roommate + risk.roommate + strata(group), data=data%>%filter(activity=="low"))
+high_model <- clogit(case ~ recent_1mo_vacc_cut_fix+ 
+                       n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                       age + risk + 
+                       age.roommate + risk.roommate + strata(group), data=data%>%filter(activity=="high"))
+mo1_activity <- format_results(low_model)%>%mutate(sub="low") %>% rbind(format_results(high_model)%>%mutate(sub="high"))
+
+low_model <- clogit(case ~ recent_3mo_vacc_cut+  
+                      n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                      age + risk + 
+                      age.roommate + risk.roommate + strata(group), data=data%>%filter(activity=="low"))
+high_model <- clogit(case ~ recent_3mo_vacc_cut+ 
+                       n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                       age + risk + 
+                       age.roommate + risk.roommate + strata(group), data=data%>%filter(activity=="high"))
+mo3_activity <- format_results(low_model)%>%mutate(sub="low") %>% rbind(format_results(high_model)%>%mutate(sub="high"))
+
+low_model <- clogit(case ~ recent_6mo_vacc_cut+ 
+                      n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                      age + risk + 
+                      age.roommate + risk.roommate + strata(group), data=data%>%filter(activity=="low"))
+high_model <- clogit(case ~ recent_6mo_vacc_cut+ 
+                       n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                       age + risk + 
+                       age.roommate + risk.roommate + strata(group), data=data%>%filter(activity=="high"))
+mo6_activity <- format_results(low_model)%>%mutate(sub="low") %>% rbind(format_results(high_model)%>%mutate(sub="high"))
+
+rownames(mo1_activity)<-NULL
+rownames(mo3_activity)<-NULL
+rownames(mo6_activity)<-NULL
+cond_results <- rbind(mo1_activity%>%mutate(analysis="1 month"), 
+                      mo3_activity%>%mutate(analysis="3 month"), 
+                      mo6_activity%>%mutate(analysis="6 month"))
+cond_results %>% write_csv(here::here("results/building/7daywindow_casecontrol_conditional_activity.csv"))
+
+
+data <- data %>% mutate(recentflu_1yr_vacc_cut = cut(recentflu_1yr_vacc, seq(0,1,.25),right = F, include.lowest = T))
+
+# conditional logistic regression models
+model <- clogit(case ~ recent_1mo_vacc_cut + recentflu_1yr_vacc_cut +
+                n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                  age + risk + 
+                  age.roommate + risk.roommate + strata(group), data=data)
+mo1<-format_results(model)
+
+model <- clogit(case ~ recent_3mo_vacc_cut + recentflu_1yr_vacc_cut + 
+                  n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                  age + risk + 
+                  age.roommate + risk.roommate + strata(group), data=data)
+mo3<-format_results(model)
+
+model <- clogit(case ~ recent_6mo_vacc_cut + recentflu_1yr_vacc_cut + 
+                  n_mean + prop_prior_inf + mean_time + prop_recent_inc + 
+                  age + risk + 
+                  age.roommate + risk.roommate + strata(group), data=data)
+mo6<-format_results(model)
+
+rownames(mo1)<-NULL
+rownames(mo3)<-NULL
+rownames(mo6)<-NULL
+cond_results <- rbind(mo1%>%mutate(analysis="1 month"), 
+                      mo3%>%mutate(analysis="3 month"), 
+                      mo6%>%mutate(analysis="6 month"))
+cond_results %>% write_csv(here::here("results/building/7daywindow_casecontrol_conditional_flu.csv"))
+

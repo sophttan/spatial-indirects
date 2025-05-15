@@ -12,7 +12,11 @@ library(readr)
 library(lubridate)
 library(MatchIt)
 
-building_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/building_recent_infections-full120120.csv")
+housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-050525.csv")
+building_recent_inf_summary <- housing %>% group_by(Institution, BuildingId, Day)%>%summarise(prop_prior_inf=mean(has_prior_inf), mean_time=mean(time_since_inf,na.rm=T), prop_recent_inc=mean(inc_late))
+
+# test <- building_recent_inf_summary %>% full_join(housing_inf, by=c("Institution", "BuildingId", "Day"))
+
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_building2person_after120120-042825.csv")
 housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/housing_labels_group.csv")
 housing <- housing %>% 
@@ -374,7 +378,7 @@ match
 # some cases are matched to the same resident multiple times
 # if the resident has multiple negative tests that meet matching criteria
 duplicate_controls <- match %>% group_by(key, subclass) %>% 
-  filter(length(unique(BuildingId))!=n()) 
+  filter(length(unique(Institution[2:n()]))!=(n()-1)&length(unique(BuildingId[2:n()]))!=(n()-1)) 
 duplicate_controls
 
 unmatched <- data %>% 
@@ -469,5 +473,5 @@ full_match %>% select(group, case, test.Day, Institution, BuildingId, n_mean, ha
 
 # change file path based on matching specifications
 # primary analysis saves as matched_building_3_7days-12matching-[date].csv
-full_match %>% select(!c(n, Day, Night)) %>% as.data.frame() %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_after120121_building2person_loosebuildgroup_matchinf_prev_time_inc_scale2_91_91_182_20_abs5caliper_limitedrepeatcasecontrol_051325.csv")
+full_match %>% select(!c(n, Day, Night)) %>% as.data.frame() %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_after120121_building2person_loosebuildgroup_matchinf_prev_time_inc_scale2_91_91_182_20_abs5caliper_limitedrepeatcasecontrol_051525.csv")
 
