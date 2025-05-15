@@ -4,6 +4,9 @@ library(readr)
 res <- read_csv(here::here("results/dorm/loose_institution_7daywindow_casecontrol_conditional.csv"))
 res                 
 
+res <- read_csv(here::here("results/building/7daywindow_casecontrol_conditional_newbin.csv")) %>% filter(analysis=="1 month"|analysis=="3 month")
+res2 <- read_csv(here::here("results/building/7daywindow_casecontrol_conditional.csv")) %>% filter(analysis=="6 month")
+
 
 make_tbl <- function(res, names) {
   res <- res %>% mutate(`Odds ratio (OR) (95% CI)` = paste0(signif(point,3), " (", signif(lb,3), ", ", signif(ub,3), ")"))
@@ -11,13 +14,49 @@ make_tbl <- function(res, names) {
   res %>% select(1, ncol(.)) %>% rename(" "=x)
 }
 
-row_names <- c("Vaccine coverage 25-50%","Vaccine coverage 50-75%","Vaccine coverage 75+",
-               "Cumulative prior SARS-CoV-2 infection in dorm (proportion)",
-               "Mean time since last SARS-CoV-2 infection in dorm (days)",
+row_names_13 <- c("Vaccine coverage 25-50%","Vaccine coverage 50+%",
+               "Cumulative prior SARS-CoV-2 infection in building (proportion)",
+               "Mean time since last SARS-CoV-2 infection in building (days)",
                "Dormitory size",
                "Co-residents recently incarcerated (proportion)",
                "Age of case or control",
+               "Age of roommate",
+               "Severe COVID-19 risk score of case or control",
+               "Severe COVID-19 risk score of roommate")
+
+row_names_6 <- c("Vaccine coverage 25-50%","Vaccine coverage 50-75%","Vaccine coverage 75+%",
+                 "Cumulative prior SARS-CoV-2 infection in building (proportion)",
+                 "Mean time since last SARS-CoV-2 infection in building (days)",
+                 "Dormitory size",
+                 "Co-residents recently incarcerated (proportion)",
+                 "Age of case or control",
+                 "Age of roommate",
+                 "Severe COVID-19 risk score of case or control",
+                 "Severe COVID-19 risk score of roommate")
+
+
+row_names_dorm <- c("Vaccine coverage 25-50%","Vaccine coverage 50-75%","Vaccine coverage 75+%",
+                 "Cumulative prior SARS-CoV-2 infection in dorm (proportion)",
+                 "Mean time since last SARS-CoV-2 infection in dorm (days)",
+                 "Dormitory size",
+               "Co-residents recently incarcerated (proportion)",
+               "Age of case or control",
                "Severe COVID-19 risk score of case or control")
+
+
+results <- make_tbl(res, rep(row_names_13, 2)) %>% mutate(type=rep(1:2, each=10))
+rownames(results) <- NULL
+results <- results%>%pivot_wider(id_cols = " ", names_from = "type", values_from = "Odds ratio (OR) (95% CI)")
+
+names(results) <- c(" ", "Building vaccine coverage within last 1 month\nOdds ratio (OR) (95% CI)", 
+                    "Building vaccine coverage within last 3 months", "Building vaccine coverage within last 6 months")
+
+results2 <- make_tbl(res2, row_names_6) 
+names(results2) <- c(" ", "Building vaccine coverage within last 6 months")
+
+cbind(rbind(results[1:2,],list("","",""),results[3:nrow(results),]), results2[,2]) %>% 
+  write_csv(here::here("tables/building/window_casecontrol_conditional.csv"))
+
 
 results <- make_tbl(res, rep(row_names, 3)) %>% mutate(type=rep(1:3, each=9))
 rownames(results) <- NULL

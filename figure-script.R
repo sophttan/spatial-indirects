@@ -10,9 +10,12 @@ require(cowplot)
 require(ggh4x)
 require(RColorBrewer)
 
-res <- read_csv(here::here("results/dorm/loose_institution_7daywindow_casecontrol_conditional.csv"))
-res <- res %>% filter(grepl("recent", x))
-res <- res %>% mutate(prop=rep(c("25-50%", "50-75%", "75+%"),3))
+res <- read_csv(here::here("results/building/7daywindow_casecontrol_conditional_newbin.csv"))%>% filter(grepl("1mo|3mo", x))
+res2 <- read_csv(here::here("results/building/7daywindow_casecontrol_conditional.csv"))%>% filter(grepl("6mo", x))
+# res <- res %>% filter(grepl("vacc", x))
+# res <- res %>% mutate(prop=rep(c("25-50%", "50-75%", "75+%"),3))
+
+res <- res %>% rbind(res2) %>% mutate(prop=c(rep(c("25-50%", "50+%"),2),c("25-50%", "50-75%", "75+%")))
 
 # label groups and categories
 results <- results %>% mutate(inf_vacc=case_when(grepl("both", x)~"Hybrid immunity",
@@ -43,7 +46,7 @@ ggplot(res, aes(x=prop, y=point)) + geom_point() +
   geom_errorbar(aes(ymin=lb, ymax=ub), width=0.2) + 
   geom_hline(yintercept=0, linetype=2) +   
   facet_grid2(~analysis, space="free_x", scales="free_x", render_empty = F, switch = "y") + 
-  scale_y_continuous(position = "left", "Indirect protection (%)") + 
+  scale_y_continuous(position = "left", "Indirect protection (%)",breaks=seq(-50,100,25)) + 
   scale_x_discrete("Dorm vaccine coverage") + 
   scale_color_brewer(palette = "Dark2") + 
   theme(legend.position = "none",

@@ -387,3 +387,19 @@ data_with_exposure %>%
   scale_y_continuous("Average dorm protection against SARS-CoV-2 infection")
 
 data_with_exposure %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_building_withexposure021125.csv")
+
+
+
+
+housing <-  housing %>% filter(!Institution%>%is.na()) %>% group_by(Coresident) %>% mutate(building_diff=c(0,diff(BuildingId)), room_diff=c(0,diff(RoomId)))
+housing <-  housing %>% mutate(room_diff=c(0,diff(RoomId)))
+housing <- housing %>% mutate(changed=building_diff!=0, changed_room=room_diff!=0)
+housing %>% summarise(changed=sum(changed), changed_room=sum(changed_room),days=n())%>%mutate(room_only=changed_room-changed)
+change_summary <- housing %>% summarise(changed=sum(changed), changed_room=sum(changed_room),days=n())%>%mutate(room_only=changed_room-changed)
+change_summary%>%filter(changed_room==0)
+(change_summary%>%filter(changed_room>0))
+(change_summary%>%filter(changed_room>0&changed==0))
+(change_summary%>%filter(changed_room>0&changed>0&changed>room_only))
+change_summary$changed%>%summary()
+change_summary$changed%>%summary()
+change_summary$days%>%summary()

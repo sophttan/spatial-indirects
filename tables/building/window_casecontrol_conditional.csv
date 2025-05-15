@@ -1,0 +1,13 @@
+ ,"Building vaccine coverage within last 1 month
+Odds ratio (OR) (95% CI)",Building vaccine coverage within last 3 months,Building vaccine coverage within last 6 months
+Vaccine coverage 25-50%,"0.674 (0.465, 0.977)","0.905 (0.583, 1.4)","0.796 (0.57, 1.11)"
+Vaccine coverage 50+%,"0.68 (0.427, 1.08)","0.738 (0.46, 1.19)","0.748 (0.486, 1.15)"
+,,,"0.611 (0.378, 0.989)"
+Cumulative prior SARS-CoV-2 infection in building (proportion),"19.3 (0.902, 413)","16.6 (0.78, 355)","17.6 (0.82, 377)"
+Mean time since last SARS-CoV-2 infection in building (days),"1 (0.999, 1)","1 (0.999, 1)","1 (0.999, 1)"
+Dormitory size,"0.993 (0.988, 0.998)","0.993 (0.988, 0.998)","0.992 (0.987, 0.997)"
+Co-residents recently incarcerated (proportion),"0.683 (0.175, 2.66)","0.77 (0.198, 3)","0.621 (0.159, 2.42)"
+Age of case or control,"1.01 (1.01, 1.02)","1.01 (1.01, 1.02)","1.01 (1.01, 1.02)"
+Age of roommate,"1.01 (1, 1.02)","1.01 (1, 1.02)","1.01 (1, 1.02)"
+Severe COVID-19 risk score of case or control,"1.01 (0.962, 1.07)","1.01 (0.959, 1.07)","1.01 (0.959, 1.06)"
+Severe COVID-19 risk score of roommate,"1.04 (0.988, 1.1)","1.04 (0.986, 1.1)","1.04 (0.988, 1.11)"
