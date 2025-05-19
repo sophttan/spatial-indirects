@@ -58,7 +58,7 @@ cbind(rbind(results[1:2,],list("","",""),results[3:nrow(results),]), results2[,2
   write_csv(here::here("tables/building/window_casecontrol_conditional.csv"))
 
 
-results <- make_tbl(res, rep(row_names, 3)) %>% mutate(type=rep(1:3, each=9))
+results <- make_tbl(res, rep(row_names_dorm, 3)) %>% mutate(type=rep(1:3, each=9))
 rownames(results) <- NULL
 results <- results%>%pivot_wider(id_cols = " ", names_from = "type", values_from = "Odds ratio (OR) (95% CI)")
 

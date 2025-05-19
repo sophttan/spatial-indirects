@@ -18,6 +18,12 @@ data <- data %>% mutate(recent_3mo_vacc_cut = cut(recent_3mo_vacc, seq(0,1,.25),
 data <- data %>% mutate(recent_6mo_vacc_cut = cut(recent_6mo_vacc, seq(0,1,.25),right = F, include.lowest = T))
 data <- data %>% mutate(recent_1yr_vacc_cut = cut(recent_1yr_vacc, seq(0,1,.25),right = F, include.lowest = T))
 
+
+data <- data %>% mutate(recent_1mo_vacc_cut_fix = cut(recent_1mo_vacc, c(0, .25, .5, 1),right = F, include.lowest = T))
+data <- data %>% mutate(recent_3mo_vacc_cut_fix = cut(recent_3mo_vacc, c(0, .25, .5, 1),right = F, include.lowest = T))
+data <- data %>% mutate(recent_6mo_vacc_cut_fix = cut(recent_6mo_vacc, c(0, .25, .5, 1),right = F, include.lowest = T))
+
+
 # function to clean results 
 format_results <- function(model) {
   res <- (exp(coef(model))%>%cbind(exp(confint(model))) %>% as.data.frame())
@@ -105,16 +111,19 @@ model <- clogit(case ~ recent_1mo_vacc_cut_fix +
                   prop_prior_inf + mean_time + n_mean + 
                   prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
 mo1<-format_results(model)
+mo1<-mo1%>%mutate(n=c((data$recent_1mo_vacc_cut_fix%>%table())[2:3],rep(NA,8)))
 
 model <- clogit(case ~ recent_3mo_vacc_cut_fix + 
                   prop_prior_inf + mean_time + n_mean + 
                   prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
 mo3<-format_results(model)
+mo3<-mo3%>%mutate(n=c((data$recent_3mo_vacc_cut_fix%>%table())[2:3],rep(NA,8)))
 
 model <- clogit(case ~ recent_6mo_vacc_cut + 
                   prop_prior_inf + mean_time + n_mean + 
                   prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
 mo6<-format_results(model)
+mo6<-mo6%>%mutate(n=c((data$recent_6mo_vacc_cut%>%table())[2:4],rep(NA,8)))
 
 
 rownames(mo1)<-NULL
@@ -149,11 +158,6 @@ model <- clogit(case ~ recent_6mo_vacc +
                   prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
 mo6<-format_results(model)
 
-
-
-data <- data %>% mutate(recent_1mo_vacc_cut_fix = cut(recent_1mo_vacc, c(0, .25, .5, 1),right = F, include.lowest = T))
-data <- data %>% mutate(recent_3mo_vacc_cut_fix = cut(recent_3mo_vacc, c(0, .25, .5, 1),right = F, include.lowest = T))
-data <- data %>% mutate(recent_6mo_vacc_cut_fix = cut(recent_6mo_vacc, c(0, .25, .5, 1),right = F, include.lowest = T))
 
 
 model <- clogit(case ~ recent_1mo_vacc_cut_fix + 

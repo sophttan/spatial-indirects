@@ -110,18 +110,22 @@ model <- clogit(case ~ recent_1mo_vacc_cut + prop_prior_inf + mean_time_inf +
                   age + risk + 
                   strata(group), data=data)
 mo1<-format_results(model)
+mo1<-mo1%>%mutate(n=c((data$recent_1mo_vacc_cut%>%table())[2:4],rep(NA,6)))
 
 model <- clogit(case ~ recent_3mo_vacc_cut + prop_prior_inf + mean_time_inf + 
                   n + inc_late + 
                   age + risk + 
                   strata(group), data=data)
 mo3<-format_results(model)
+mo3<-mo3%>%mutate(n=c((data$recent_3mo_vacc_cut%>%table())[2:4],rep(NA,6)))
 
 model <- clogit(case ~ recent_6mo_vacc_cut + prop_prior_inf + mean_time_inf + 
                   n + inc_late + 
                   age + risk + 
                   strata(group), data=data)
 mo6<-format_results(model)
+mo6<-mo6%>%mutate(n=c((data$recent_6mo_vacc_cut%>%table())[2:4],rep(NA,6)))
+
 
 rownames(mo1)<-NULL
 rownames(mo3)<-NULL

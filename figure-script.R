@@ -10,44 +10,29 @@ require(cowplot)
 require(ggh4x)
 require(RColorBrewer)
 
-res <- read_csv(here::here("results/building/7daywindow_casecontrol_conditional_newbin.csv"))%>% filter(grepl("1mo|3mo", x))
-res2 <- read_csv(here::here("results/building/7daywindow_casecontrol_conditional.csv"))%>% filter(grepl("6mo", x))
-# res <- res %>% filter(grepl("vacc", x))
+res <- read_csv(here::here("results/dorm/loose_institution_7daywindow_casecontrol_conditional.csv"))
+res <- res %>% filter(grepl("vacc", x))
+res <- res %>% mutate(prop=rep(c("25-50%", "50-75%", "75+%"),3))
+
+res <- read_csv(here::here("results/building/7daywindow_casecontrol_conditional_newbin.csv"))#%>% filter(grepl("1mo|3mo", x))
+res2 <- read_csv(here::here("results/building/7daywindow_casecontrol_conditional.csv"))#%>% filter(grepl("6mo", x))
+res2 <- res2 %>% filter(grepl("vacc", x))
 # res <- res %>% mutate(prop=rep(c("25-50%", "50-75%", "75+%"),3))
 
-res <- res %>% rbind(res2) %>% mutate(prop=c(rep(c("25-50%", "50+%"),2),c("25-50%", "50-75%", "75+%")))
-
-# label groups and categories
-results <- results %>% mutate(inf_vacc=case_when(grepl("both", x)~"Hybrid immunity",
-                                                 grepl("infvacc", x)~"Most recent vaccination or infection",
-                                                 grepl("vacc|dose", x)~"Vaccine-derived immunity",
-                                                 T~"Infection-acquired\nimmunity"), 
-                              group=case_when(grepl("binary|prior.inf|both", x)~"Binary",
-                                              grepl("dose", x)~"By dose",
-                                              T~"By time")) %>%
-  mutate(time=c("Both", "Any","Any","1","2","3","4",rep(c("<3", "3-6", "6-12", "12+"), 3), "<1", "1-2", "2-3"),
-         time=factor(time, 
-                     levels=c("Any","Both","1","2","3","4","<3", "3-6", "6-12", "12+",  "<1", "1-2", "2-3"),
-                     labels=c("Any","Both","Partially\nvaccinated","Primary\nseries only","1 booster","2+ boosters","<3", "3-6", "6-12", "12+", "<1", "1-2", "2-3"))) %>%
-  mutate(value=if_else(inf_vacc=="Vaccine-derived immunity"&group!="By time", 1.5, NA))
-
-results <- results %>% mutate(inf_vacc=if_else(group=="By time"&grepl("30|60",x), 
-                                               "First three months of vaccination", inf_vacc) %>%
-                                factor(levels=c("Vaccine-derived immunity", "Infection-acquired\nimmunity", "Hybrid immunity", "Most recent vaccination or infection", "First three months of vaccination")))
+res <- res2 %>% mutate(prop=c(rep(c("25-50", "50+"),2),c("25-50", "50-75", "75+")))
 
 # convert OR to indirect protection
 res <- res%>% mutate(point=(1-point)*100, 
                               lb=(1-lb)*100, 
                               ub=(1-ub)*100)
 
-
-# plot binary and hybrid immunity indirect protection
-ggplot(res, aes(x=prop, y=point)) + geom_point() + 
+p2 <- ggplot(res, aes(x=prop, y=point)) + geom_point() + 
   geom_errorbar(aes(ymin=lb, ymax=ub), width=0.2) + 
   geom_hline(yintercept=0, linetype=2) +   
+  geom_label(aes(y=lb+6,label=paste0("N=",n)),size=3,label.size = NA)+
   facet_grid2(~analysis, space="free_x", scales="free_x", render_empty = F, switch = "y") + 
   scale_y_continuous(position = "left", "Indirect protection (%)",breaks=seq(-50,100,25)) + 
-  scale_x_discrete("Dorm vaccine coverage") + 
+  scale_x_discrete("Building vaccine coverage (%)") + 
   scale_color_brewer(palette = "Dark2") + 
   theme(legend.position = "none",
         panel.background = element_blank(),
@@ -55,6 +40,26 @@ ggplot(res, aes(x=prop, y=point)) + geom_point() +
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
         text=element_text(size=10, family="Helvetica")) 
+p2
+
+# plot binary and hybrid immunity indirect protection
+p2<-ggplot(res, aes(x=prop, y=point)) + geom_point() + 
+  geom_errorbar(aes(ymin=lb, ymax=ub), width=0.2) + 
+  geom_hline(yintercept=0, linetype=2) +   
+  geom_label(aes(y=lb+6,label=paste0("N=",n)),size=3,label.size = NA)+
+  facet_grid2(~analysis, space="free_x", scales="free_x", render_empty = F, switch = "y") + 
+  scale_y_continuous(position = "left", "Indirect protection (%)",breaks=seq(-50,100,25)) + 
+  scale_x_discrete("Dormitory vaccine coverage") + 
+  scale_color_brewer(palette = "Dark2") + 
+  theme(legend.position = "none",
+        panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        strip.text.x = element_text(face="bold", size=10),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=10, family="Helvetica")) 
+
+p2
+
 ggsave("D:/CCHCS_premium/st/covid-indirects/figures/binary-hybrid-figure.jpg", width=10.5, height=4, dpi=300)
 ggsave("D:/CCHCS_premium/st/covid-indirects/figures/binary-hybrid-figure.eps", units="mm", width=180, height=140)
 

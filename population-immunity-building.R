@@ -7,7 +7,6 @@ library(lubridate)
 library(MatchIt)
 
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_stricter_no_buildingmatch_limitedrepeatcasecontrol043025.csv")
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_after120121_building2person_loosebuildgroup_matchinf_prev_time_inc_scale2_91_91_182_20_abs5caliper_limitedrepeatcasecontrol_051525.csv")
 
 data
 
@@ -81,15 +80,19 @@ data <- data %>% group_by(ResidentId, test.Day) %>%
   summarise_all(first)
 data <- data %>% ungroup()
 
-data_activity <- data %>% left_join(activity_total%>%mutate(Day=as.Date(Day))) %>% 
-  mutate(ActivityMinutes=if_else(!Day%>%is.na()&Day<=test.Day&test.Day-Day<7, ActivityMinutes, 0),
-         activities=if_else(ActivityMinutes==0,"",activities))
-data_activity_summary <- data_activity %>% 
-  group_by(ResidentId, test.Day) %>% 
-  mutate(activities=paste(activities,collapse="|"),
-         ActivityMinutes=sum(ActivityMinutes,na.rm=T)) %>% summarise_all(first)
-data <- data_activity_summary
+data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_7day_limitedrepeat.csv")
 
+
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_after120121_building2person_loosebuildgroup_matchinf_prev_time_inc_scale2_91_91_182_20_abs5caliper_limitedrepeatcasecontrol_051525.csv")
+housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-050525.csv")
+
+data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-6, max_Day=test.Day-3) %>% 
+  rowwise() %>%
+  slice(rep(1, 4)) %>%
+  group_by(row_label) %>%
+  mutate(exp_date = seq(min_Day[1], max_Day[1], by = "days")) %>%
+  ungroup() %>%
+  select(-row_label) 
 
 housing <- housing %>% rename_with(function(x){paste0(x,".coresident")})
 housing <- housing %>% rename("Coresident"="ResidentId.coresident",
