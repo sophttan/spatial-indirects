@@ -57,7 +57,7 @@ vacc <- housing_vacc_summary_day %>% ggplot(aes(as.POSIXct(Day), any_median)) +
   geom_line(aes(y=two_median, color="Two or more boosters")) + 
   geom_ribbon(aes(ymin = two_Q1, ymax=two_Q3, fill="Two or more boosters"), alpha=.3) +
   scale_x_datetime("Time", date_labels = "%b %y",date_breaks = "1 month", expand=c(0.01, 0.01), limits = as.POSIXct(c("2020-12-01", "2022-12-15"))) + 
-  scale_y_continuous("Vaccination coverage (%)", limits=c(0, 100), expand=c(0, 0)) +
+  scale_y_continuous("COVID-19 vaccine coverage (%)", limits=c(0, 100), expand=c(0, 0)) +
   scale_color_brewer(palette = "Dark2", breaks=c("Any vaccine", "Primary series only", "One booster", "Two or more boosters")) + 
   scale_fill_brewer(palette = "Dark2", breaks=c("Any vaccine", "Primary series only", "One booster", "Two or more boosters")) + 
   guides(fill="none")+
@@ -76,7 +76,7 @@ inf <- inf_plot_group %>% filter(Day>="2020-12-01"&Day<="2022-12-15") %>%
   # geom_rect(xmin=as.POSIXct("2020-12-01"), xmax=as.POSIXct("2022-12-15"), ymin=0, ymax=6300, fill="grey93", alpha=0.1) + 
   # annotate("text", x=as.POSIXct("2021-12-15"), y=5800, label="Study period", size=3) + 
   geom_line() +
-  scale_y_continuous(name="Total weekly infections", 
+  scale_y_continuous(name="Weekly SARS-CoV-2 infections", 
                      limits=c(0,6000),
                      expand = expansion(mult=c(0, 0.01))) + 
   scale_x_datetime("Time", date_labels = "%b %y", 

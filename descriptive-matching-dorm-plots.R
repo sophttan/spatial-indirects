@@ -1,0 +1,184 @@
+# Sophia Tan 3/4/24
+# Plot descriptive data on match quality
+library(tidyverse)
+library(readr)
+library(lubridate)
+library(patchwork)
+
+# building_recent_inf <- read_csv("D:/CCHCS_premium/st/indirects/spatial/building_recent_infections.csv")
+# 
+# data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_building2person.csv") %>% 
+#   left_join(building_recent_inf, by=c("Institution","BuildingId","test.Day"="Day"))
+
+
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_stricter_no_buildingmatch_limitedrepeatcasecontrol061725.csv") #%>% 
+# left_join(building_recent_inf, by=c("Institution","BuildingId","test.Day"="Day"))
+data <- data %>% mutate(mean_time=if_else(prop_prior_inf==0, NA, mean_time))
+# summarise difference between cases and controls on covariates that were matched on
+grouped <- data %>% group_by(group) %>% arrange(desc(case)) %>% 
+  summarise(case=case, 
+            age_diff=age[1]-age,
+            risk_diff=risk[1]-risk,
+            vacc_diff=time_since_vacc[1]-time_since_vacc,
+            inf_diff=time_since_inf[1]-time_since_inf,
+            building_inf=prop_prior_inf[1]-prop_prior_inf,
+            building_inf_time=mean_time[1]-mean_time, 
+            building_recent_inf=inc_late[1]-inc_late) %>%
+  filter(case!=1)
+
+# plot within matched group differences
+age <- ggplot(grouped) + 
+  geom_histogram(aes(age_diff, y=..density..), binwidth = 5) + 
+  scale_x_continuous("Difference between matched case and control", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(title="A. Match quality between cases and controls",
+       subtitle="Age (years)") + 
+  theme(panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        axis.title.x = element_blank(),
+        strip.text.x = element_text(face="bold", size=10),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=10, family="sans")) 
+
+risk <- ggplot(grouped) + 
+  geom_histogram(aes(risk_diff, y=..density..), binwidth = 1) + 
+  scale_x_continuous("Difference between matched case and control", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(subtitle="Risk for severe COVID-19") + 
+  theme(panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        axis.title.x = element_blank(),
+        strip.text.x = element_text(face="bold", size=10),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=10, family="sans")) 
+
+inf <- ggplot(grouped) + 
+  geom_histogram(aes(inf_diff, y=..density..)) + 
+  scale_x_continuous("Difference between matched case and control", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(subtitle="Days since last SARS-CoV-2 infection") + 
+  theme(panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        strip.text.x = element_text(face="bold", size=10),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=10, family="sans")) 
+
+vacc <- ggplot(grouped) + 
+  geom_histogram(aes(vacc_diff, y=..density..)) + 
+  scale_x_continuous("Difference between matched case and control", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(subtitle="Days since COVID-19 vaccination") + 
+  theme(panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        axis.title.x = element_blank(),
+        strip.text.x = element_text(face="bold", size=10),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=10, family="sans")) 
+
+
+data <- data %>% mutate(case=factor(case, levels=c(1,0), labels=c("Case", "Control")))
+
+# plot overall distributions 
+age_overall <- data %>% ggplot(aes(age, group=case, fill=case)) + 
+  geom_histogram(aes(y = ..density..), binwidth=5, position="identity", alpha=0.5) + 
+  scale_fill_discrete("") + 
+  scale_x_continuous("Age", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(subtitle="Age (years)") +
+  theme(legend.position = "none",
+        panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        strip.text.x = element_text(face="bold", size=10),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=10, family="sans")) 
+
+risk_overall <- data %>% ggplot(aes(risk, group=factor(case), fill=factor(case))) + 
+  geom_histogram(aes(y = ..density..), binwidth=1, position="identity", alpha=0.5) + 
+  scale_fill_discrete("") + 
+  scale_x_continuous("Risk for severe COVID-19", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(subtitle="Risk") +
+  theme(legend.position = "none",
+        panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        strip.text.x = element_text(face="bold", size=10),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=10, family="sans")) 
+
+inf_overall <- data %>% ggplot(aes(time_since_inf, group=factor(case), fill=factor(case))) + 
+  geom_histogram(aes(y = ..density..), position="identity", alpha=0.5) + 
+  scale_fill_discrete("") + 
+  scale_x_continuous("Days", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(subtitle="Days since last SARS-CoV-2 infection") +
+  theme(legend.position = "bottom",
+        panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        strip.text.x = element_text(face="bold", size=10),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=10, family="sans")) 
+
+
+vacc_overall <- data %>% ggplot(aes(time_since_vacc, group=factor(case), fill=factor(case))) +
+  geom_histogram(aes(y = ..density..), position="identity", alpha=0.5) + 
+  scale_fill_discrete("") + 
+  scale_x_continuous("Days", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(subtitle="Days since COVID-19 vaccination") +
+  theme(legend.position = "none",
+        panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        strip.text.x = element_text(face="bold", size=10),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=10, family="sans")) 
+
+age_overall/risk_overall/vacc_overall/inf_overall
+
+case_control <- (age_overall + age)/(risk_overall + risk)/(vacc_overall + vacc)/(inf_overall + inf)
+
+case_control <- age/risk/vacc/inf
+case_control
+
+
+# dorm
+p1 <- ggplot(grouped) + 
+  geom_histogram(aes(building_inf, y=..density..)) + 
+  scale_x_continuous("Difference between matched dormitories", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(title="B. Match quality between dormitories",
+       subtitle="Proportion of residents with prior SARS-CoV-2 infection") + 
+  theme(panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        axis.title.x = element_blank(),
+        strip.text.x = element_text(face="bold", size=10),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=10, family="sans")) 
+
+p2 <- ggplot(grouped) + 
+  geom_histogram(aes(building_inf_time, y=..density..)) + 
+  scale_x_continuous("Difference between matched dormitories", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(subtitle="Average days since last SARS-CoV-2 infection") + 
+  theme(panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        axis.title.x = element_blank(),
+        strip.text.x = element_text(face="bold", size=10),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=10, family="sans")) 
+
+p3 <- ggplot(grouped) + 
+  geom_histogram(aes(building_recent_inf, y=..density..)) + 
+  scale_x_continuous("Difference between matched dormitories", expand=c(0, 0)) + 
+  scale_y_continuous("Density", expand=c(0, 0)) + 
+  labs(subtitle="Proportion of residents recently incarcerated") + 
+  theme(panel.background = element_blank(),
+        panel.border= element_rect(fill=NA),
+        strip.text.x = element_text(face="bold", size=10),
+        strip.background = element_rect(fill=NA,colour="black"),
+        text=element_text(size=10, family="sans")) 
+dorm <- p1/p2/p3
+
+
+total <- case_control|dorm
+total
+

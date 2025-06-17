@@ -8,7 +8,7 @@ library(survival)
 library(lmtest)
 library(sandwich)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_withexposure120224.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_7day_limitedrepeat_061625.csv")
 data <- data %>% mutate(InstitutionBuildingID=paste0(Institution, "+", BuildingId))
 
 data <- data %>% mutate(any_vacc_cut = cut(any_vacc, seq(0,1,.25),right = F, include.lowest = T))
@@ -207,19 +207,19 @@ cond_results %>% write_csv(here::here("results/dorm/loose_institution_7daywindow
 
 
 # conditional logistic regression models
-model <- clogit(case ~ recent_1mo_vacc_cut + recentflu_1yr_vacc_cut +  prop_prior_inf + mean_time_inf + 
+model <- clogit(case ~ recent_1mo_vacc_cut + recentflu_1yr_vacc +  prop_prior_inf + mean_time_inf + 
                   n + inc_late + 
                   age + risk + 
                   strata(group), data=data)
 mo1<-format_results(model)
 
-model <- clogit(case ~ recent_3mo_vacc_cut + recentflu_1yr_vacc_cut + prop_prior_inf + mean_time_inf + 
+model <- clogit(case ~ recent_3mo_vacc_cut + recentflu_1yr_vacc + prop_prior_inf + mean_time_inf + 
                   n + inc_late + 
                   age + risk + 
                   strata(group), data=data)
 mo3<-format_results(model)
 
-model <- clogit(case ~ recent_6mo_vacc + recentflu_1yr_vacc + prop_prior_inf + mean_time_inf + 
+model <- clogit(case ~ recent_6mo_vacc_cut + recentflu_1yr_vacc + prop_prior_inf + mean_time_inf + 
                   n + inc_late + 
                   age + risk + 
                   strata(group), data=data)

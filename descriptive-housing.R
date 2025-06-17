@@ -36,27 +36,27 @@ housing_relevant <- housing_relevant %>% group_by(Night, Institution, BuildingId
 housing_relevant <- housing_relevant %>% ungroup() %>% mutate(Day=Night+1) # housing defined by location at night - housing day is therefore morning/day after
 gc()
 
-
+housing_relevant_building <- housing_relevant %>% group_by(Institution, BuildingId, Day) %>% summarise(n=n())
 
 # #### housing requirements #### 
 # # fill in days for roommate definitions
 # # in the main analysis, we require that cases and controls co-reside with one person for the entire preceding period 3-6 days prior to test collection
 # # we conduct sensitivity analyses with 3 day, 0-6 days, and 6-9 days windows
-min_days <- 3
-max_days <- 6
+min_days <- 6
+max_days <- 9
 num_days <- max_days-min_days+1
 
-housing_relevant_day <- housing_relevant %>% group_by(Institution, BuildingId, RoomId, Day) %>% summarise(n=n())
-housing_summary <- housing_relevant_day %>% 
-  group_by(Day, n) %>% summarise(num_rooms=n()) %>% 
-  mutate(above_2 = n>2, residents = n*num_rooms) %>% 
-  group_by(Day, above_2) %>% summarise(num_rooms=sum(num_rooms), residents=sum(residents))
-housing_summary %>% group_by(Day) %>% summarise(frac_above2 = residents[2]/sum(residents)) %>% 
-  ggplot(aes(Day, frac_above2)) + geom_line() + scale_y_continuous("Fraction of residents in rooms with more than 2 residents")
-
-housing_relevant_day %>% group_by(Institution, BuildingId, Day) %>% summarise(n=sum(n)) %>% group_by(Institution, BuildingId) %>% summarise(n=mean(n))
-
-(housing_relevant_day %>% group_by(Institution, BuildingId, Day) %>% summarise(dorms=sum(n>2)))$dorms %>%table()
+# housing_relevant_day <- housing_relevant %>% group_by(Institution, BuildingId, RoomId, Day) %>% summarise(n=n())
+# housing_summary <- housing_relevant_day %>% 
+#   group_by(Day, n) %>% summarise(num_rooms=n()) %>% 
+#   mutate(above_2 = n>2, residents = n*num_rooms) %>% 
+#   group_by(Day, above_2) %>% summarise(num_rooms=sum(num_rooms), residents=sum(residents))
+# housing_summary %>% group_by(Day) %>% summarise(frac_above2 = residents[2]/sum(residents)) %>% 
+#   ggplot(aes(Day, frac_above2)) + geom_line() + scale_y_continuous("Fraction of residents in rooms with more than 2 residents")
+# 
+# housing_relevant_day %>% group_by(Institution, BuildingId, Day) %>% summarise(n=sum(n)) %>% group_by(Institution, BuildingId) %>% summarise(n=mean(n))
+# 
+# (housing_relevant_day %>% group_by(Institution, BuildingId, Day) %>% summarise(dorms=sum(n>2)))$dorms %>%table()
 
 #### identify cases ####
 # filter infections so only include confirmed infections during study period
@@ -109,10 +109,8 @@ possible_dorm %>% summarise_all(first) %>%
   mutate(month=((difftime(inf.Day, as.Date("2021-12-15"), units = "weeks")%>%as.numeric())/4.13)%>%floor()) %>%
   group_by(Institution, BuildingId, month) %>% summarise(n_dorm=n(), size=mean(n), sd=sd(n))
 
-write_csv(possible_dorm, "D:/CCHCS_premium/st/indirects/spatial/cases3-6daydorm-after120120.csv")
+write_csv(possible_dorm, "D:/CCHCS_premium/st/indirects/spatial/cases6-9daydorm-after120120.csv")
 
-
-housing_relevant_building <- housing_relevant %>% group_by(Institution, BuildingId, Day) %>% summarise(n=n())
 
 two_person_building <- inf_housing_full_withroommate %>% # 17933 cases 
   filter(all(n==2)&all(Roommate==first(Roommate))&all(Institution==first(Institution))&all(BuildingId==first(BuildingId))) %>%
@@ -121,7 +119,7 @@ two_person_building <- inf_housing_full_withroommate %>% # 17933 cases
   left_join(housing_relevant_building) %>% mutate(n_mean=mean(n)) %>%
   summarise_all(first)
 
-write_csv(two_person_building, "D:/CCHCS_premium/st/indirects/spatial/cases3-6daybuilding-2person-after120120-042825.csv")
+write_csv(two_person_building, "D:/CCHCS_premium/st/indirects/spatial/cases6-9daybuilding-2person-after120120.csv")
 
 # two_person_building <- inf_housing_full_withroommate %>% 
 #   filter(all(n==2)&all(Roommate==first(Roommate))&all(Institution==first(Institution))&all(BuildingId==first(BuildingId))&all(RoomId==first(RoomId))) %>%
@@ -179,7 +177,8 @@ building_final <- NULL
 two_person_final <- NULL
 dorm_person_final <- NULL
 
-for(i in 0:floor(nrow(testing_eligible)/25000)) {
+
+for(i in 46:floor(nrow(testing_eligible)/25000)) {
   gc()
   
   testing_sub <- testing_eligible[max(1,(i*25000)):min(((i+1)*25000-1),nrow(testing_eligible)),]
