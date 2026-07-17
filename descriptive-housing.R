@@ -11,7 +11,6 @@ library(lubridate)
 
 # load testing and infection data
 inf_full <- read_csv("D:/CCHCS_premium/st/cleaned-data/infection_data051324.csv")
-testing <- read_csv("D:/CCHCS_premium/st/cleaned-data/complete_testing_data051324.csv") 
 
 # load housing data
 housing <- NULL
@@ -42,8 +41,8 @@ housing_relevant_building <- housing_relevant %>% group_by(Institution, Building
 # # fill in days for roommate definitions
 # # in the main analysis, we require that cases and controls co-reside with one person for the entire preceding period 3-6 days prior to test collection
 # # we conduct sensitivity analyses with 3 day, 0-6 days, and 6-9 days windows
-min_days <- 6
-max_days <- 9
+min_days <- 3
+max_days <- 3
 num_days <- max_days-min_days+1
 
 # housing_relevant_day <- housing_relevant %>% group_by(Institution, BuildingId, RoomId, Day) %>% summarise(n=n())
@@ -109,7 +108,7 @@ possible_dorm %>% summarise_all(first) %>%
   mutate(month=((difftime(inf.Day, as.Date("2021-12-15"), units = "weeks")%>%as.numeric())/4.13)%>%floor()) %>%
   group_by(Institution, BuildingId, month) %>% summarise(n_dorm=n(), size=mean(n), sd=sd(n))
 
-write_csv(possible_dorm, "D:/CCHCS_premium/st/indirects/spatial/cases6-9daydorm-after120120.csv")
+write_csv(possible_dorm, "D:/CCHCS_premium/st/indirects/spatial/cases0-6daydorm-after120120.csv")
 
 
 two_person_building <- inf_housing_full_withroommate %>% # 17933 cases 
@@ -119,7 +118,7 @@ two_person_building <- inf_housing_full_withroommate %>% # 17933 cases
   left_join(housing_relevant_building) %>% mutate(n_mean=mean(n)) %>%
   summarise_all(first)
 
-write_csv(two_person_building, "D:/CCHCS_premium/st/indirects/spatial/cases6-9daybuilding-2person-after120120.csv")
+write_csv(two_person_building, "D:/CCHCS_premium/st/indirects/spatial/cases0-6daybuilding-2person-after120120.csv")
 
 # two_person_building <- inf_housing_full_withroommate %>% 
 #   filter(all(n==2)&all(Roommate==first(Roommate))&all(Institution==first(Institution))&all(BuildingId==first(BuildingId))&all(RoomId==first(RoomId))) %>%
@@ -154,7 +153,7 @@ testing <- testing %>% group_by(ResidentId, num_pos) %>% mutate(last_inf=if_else
 testing <- testing %>% filter(Day >= "2020-12-01" & Day <= "2022-12-15") 
 
 # residents must have been incarcerated before 4/1/2020
-testing_eligible <- testing %>% ungroup() %>% filter(ResidentId %in% included) #2418252 tests among residents 
+testing_eligible <- testing %>% filter(Result=="Negative") %>% ungroup() %>% filter(ResidentId %in% included) #2418252 tests among residents 
 
 # control cannot have had an infection within the last 90 days
 testing_eligible <- testing_eligible %>% filter(Result=="Negative") %>% 
@@ -178,7 +177,7 @@ two_person_final <- NULL
 dorm_person_final <- NULL
 
 
-for(i in 46:floor(nrow(testing_eligible)/25000)) {
+for(i in 0:floor(nrow(testing_eligible)/25000)) {
   gc()
   
   testing_sub <- testing_eligible[max(1,(i*25000)):min(((i+1)*25000-1),nrow(testing_eligible)),]
@@ -203,7 +202,7 @@ for(i in 46:floor(nrow(testing_eligible)/25000)) {
     filter(all(BuildingId==first(BuildingId))) %>% 
     filter(all(RoomId==first(RoomId)))
   
-  test_final <- test_final %>% rbind(dorm)
+  test_final <- test_final %>% rbind(dorm %>% group_by(ResidentId, test.Day) %>% summarise_all(first))
   
   two_person_check <- test_housing_full_withroommate %>%
     filter(all(n==2)&all(Roommate==first(Roommate))&all(Institution==first(Institution))&all(BuildingId==first(BuildingId))) %>%
@@ -233,8 +232,8 @@ test_final <- rbind(dorm1, test_final)
 
 test_final <- test_final %>% group_by(ResidentId, test.Day) %>% summarise_all(first)
 
-write_csv(test_final, "D:/CCHCS_premium/st/indirects/spatial/controls3-6daydorm-after120120.csv")
-write_csv(two_person_final, "D:/CCHCS_premium/st/indirects/spatial/controls3-6daybuilding-2person-after120120-042825.csv")
+write_csv(test_final, "D:/CCHCS_premium/st/indirects/spatial/controls0-6daydorm-after120120.csv")
+write_csv(two_person_final, "D:/CCHCS_premium/st/indirects/spatial/controls0-6daybuilding-2person-after120120-042825.csv")
 # write_csv(building_final, "D:/CCHCS_premium/st/indirects/spatial/controls3-6daybuilding.csv")
 # write_csv(rbind(two_person_final, dorm_person_final), "D:/CCHCS_premium/st/indirects/spatial/controls3-6daybuilding-2moreperson.csv")
 
@@ -379,4 +378,4 @@ total_vacc_security_demo_risk <- total_vacc_security_demo_risk %>% ungroup() %>%
   mutate(time_since_vacc.roommate.scale = (scale(time_since_vacc.roommate, T, T)%>%as.vector())*2,
          time_since_inf.roommate.scale = (scale(time_since_inf.roommate, T, T)%>%as.vector())*2)
 
-write_csv(total_vacc_security_demo_risk, "D:/CCHCS_premium/st/indirects/spatial/case_control_building2person_after120120-042825.csv")
+write_csv(total_vacc_security_demo_risk, "D:/CCHCS_premium/st/indirects/spatial/case_control_6-9daydorm_after120120.csv")

@@ -46,7 +46,7 @@ age <- ggplot(grouped) +
         axis.title.x = element_blank(),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 risk <- ggplot(grouped) + 
   geom_histogram(aes(risk_diff, y=..density..), binwidth = 1) + 
@@ -58,7 +58,7 @@ risk <- ggplot(grouped) +
         axis.title.x = element_blank(),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 inf <- ggplot(grouped) + 
   geom_histogram(aes(inf_diff, y=..density..)) + 
@@ -69,7 +69,7 @@ inf <- ggplot(grouped) +
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 vacc <- ggplot(grouped) + 
   geom_histogram(aes(vacc_diff, y=..density..)) + 
@@ -81,7 +81,7 @@ vacc <- ggplot(grouped) +
         axis.title.x = element_blank(),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 
 data <- data %>% mutate(case=factor(case, levels=c(1,0), labels=c("Case", "Control")))
@@ -98,7 +98,7 @@ age_overall <- data %>% ggplot(aes(age, group=case, fill=case)) +
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 risk_overall <- data %>% ggplot(aes(risk, group=factor(case), fill=factor(case))) + 
   geom_histogram(aes(y = ..density..), binwidth=1, position="identity", alpha=0.5) + 
@@ -111,7 +111,7 @@ risk_overall <- data %>% ggplot(aes(risk, group=factor(case), fill=factor(case))
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 inf_overall <- data %>% ggplot(aes(time_since_inf, group=factor(case), fill=factor(case))) + 
   geom_histogram(aes(y = ..density..), position="identity", alpha=0.5) + 
@@ -124,7 +124,7 @@ inf_overall <- data %>% ggplot(aes(time_since_inf, group=factor(case), fill=fact
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 
 vacc_overall <- data %>% ggplot(aes(time_since_vacc, group=factor(case), fill=factor(case))) +
@@ -138,7 +138,7 @@ vacc_overall <- data %>% ggplot(aes(time_since_vacc, group=factor(case), fill=fa
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 age_overall/risk_overall/vacc_overall/inf_overall
 
@@ -159,7 +159,7 @@ age_overall <- data %>% ggplot(aes(age.roommate, group=case, fill=case)) +
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 risk_overall <- data %>% ggplot(aes(risk.roommate, group=factor(case), fill=factor(case))) + 
   geom_histogram(aes(y = ..density..), binwidth=1, position="identity", alpha=0.5) + 
@@ -172,7 +172,7 @@ risk_overall <- data %>% ggplot(aes(risk.roommate, group=factor(case), fill=fact
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 inf_overall <- data %>% ggplot(aes(time_since_inf.roommate, group=factor(case), fill=factor(case))) + 
   geom_histogram(aes(y = ..density..), position="identity", alpha=0.5) + 
@@ -185,7 +185,7 @@ inf_overall <- data %>% ggplot(aes(time_since_inf.roommate, group=factor(case), 
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 
 vacc_overall <- data %>% ggplot(aes(time_since_vacc.roommate, group=factor(case), fill=factor(case))) +
@@ -199,7 +199,7 @@ vacc_overall <- data %>% ggplot(aes(time_since_vacc.roommate, group=factor(case)
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 # plot within matched group differences
 age <- ggplot(grouped_roommate) + 
@@ -213,7 +213,7 @@ age <- ggplot(grouped_roommate) +
         axis.title.x = element_blank(),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 risk <- ggplot(grouped_roommate) + 
   geom_histogram(aes(risk_diff, y=..density..), binwidth = 1) + 
@@ -225,7 +225,7 @@ risk <- ggplot(grouped_roommate) +
         axis.title.x = element_blank(),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 inf <- ggplot(grouped_roommate) + 
   geom_histogram(aes(inf_diff, y=..density..)) + 
@@ -236,7 +236,7 @@ inf <- ggplot(grouped_roommate) +
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 vacc <- ggplot(grouped_roommate) + 
   geom_histogram(aes(vacc_diff, y=..density..)) + 
@@ -248,7 +248,7 @@ vacc <- ggplot(grouped_roommate) +
         axis.title.x = element_blank(),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 roommate <- (age_overall + age)/(risk_overall + risk)/(vacc_overall + vacc)/(inf_overall + inf)
 roommate <- age/risk/vacc/inf
@@ -267,7 +267,7 @@ p1 <- ggplot(grouped) +
         axis.title.x = element_blank(),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 p2 <- ggplot(grouped) + 
   geom_histogram(aes(building_inf_time, y=..density..)) + 
@@ -279,7 +279,7 @@ p2 <- ggplot(grouped) +
         axis.title.x = element_blank(),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 p3 <- ggplot(grouped) + 
   geom_histogram(aes(building_recent_inf, y=..density..)) + 
@@ -290,12 +290,13 @@ p3 <- ggplot(grouped) +
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 building <- p1/p2/p3
 
 
 total <- case_control|roommate|building
 total
+ggsave(here::here("figures/match_building.jpg"), height=6, width=11.5, dpi=300)
 
 ggplot(grouped) + 
   geom_histogram(aes(building_recent_inf, y=..density..)) + 
@@ -306,7 +307,7 @@ ggplot(grouped) +
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 data %>% ggplot(aes(fill=as.factor(BuildingId), y=..count.., x=Institution)) + geom_bar(position="stack") + 
   theme(legend.position = "none")
@@ -318,3 +319,4 @@ data %>% mutate(month=((difftime(test.Day, as.Date("2020-12-01"), unit="day")%>%
 (data %>% group_by(Institution, BuildingId) %>% filter(case=="Case") %>% summarise(n=n()))$n %>% 
   hist(main="Distribution of number of times\na building is included as a case",
        xlab="n")
+

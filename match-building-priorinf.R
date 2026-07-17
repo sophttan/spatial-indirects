@@ -63,10 +63,13 @@ building_recent_inf_summary <- building_recent_inf %>% filter(Night>="2021-12-01
             mean_time=mean(time_since_inf,na.rm=T),
             prop_recent_inc=mean(inc_late))
 
-building_recent_inf_summary %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/building_recent_infections.csv")
 
-building_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/building_recent_infections-full120120.csv")
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_building2person_after120120-042825.csv")
+housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-050525.csv")
+building_recent_inf_summary <- housing %>% group_by(Institution, BuildingId, Day)%>%summarise(prop_prior_inf=mean(has_prior_inf), mean_time=mean(time_since_inf,na.rm=T), prop_recent_inc=mean(inc_late))
+building_recent_inf_summary %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/building_recent_infections-full120120-072825.csv")
+
+building_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/building_recent_infections-full120120-072825.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_3daybuilding2person_after120120.csv")
 housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/housing_labels_group.csv")
 housing <- housing %>% 
   mutate(inst_group=if_else(inst_group=="S80"|inst_group=="S40", "S", inst_group),

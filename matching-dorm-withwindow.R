@@ -12,7 +12,7 @@ library(readr)
 library(lubridate)
 library(MatchIt)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_dorm_after120120.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_3daydorm_after120120.csv")
 
 dorm <- read_csv("D:/CCHCS_premium/st/indirects/spatial/room_inc_late.csv")
 room_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-050525.csv")
@@ -46,10 +46,12 @@ room_recent_inf_summary_late <- room_recent_inf_summary_late %>%
 room_recent_inf_summary <- rbind(room_recent_inf_summary_early, room_recent_inf_summary_late)
 rm(room_recent_inf_summary_early, room_recent_inf_summary_late)
 gc()
+room_recent_inf_summary %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/room_recent_infections-full120120-072825.csv")
 
-data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-6, max_Day=test.Day-3) %>% 
+room_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/room_recent_infections-full120120-072825.csv")
+data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-3, max_Day=test.Day-3) %>% 
   rowwise() %>%
-  slice(rep(1, 4)) %>%
+  slice(rep(1, 1)) %>%
   group_by(row_label) %>%
   mutate(exp_date = seq(min_Day[1], max_Day[1], by = "days")) %>%
   ungroup() %>%
@@ -208,7 +210,7 @@ for (i in 1:nrow(groups_cases)) {
   keep_vector <- NULL
   
   for (j in 1:nrow(d)) {
-    include_test <- if_else(d$test.Day[j]-last_included_test>=30, T, F)
+    include_test <- if_else(d$test.Day[j]-last_included_test>=7, T, F)
     if(include_test) {
       last_included_test <- d$test.Day[j]
     }
@@ -236,7 +238,7 @@ for (i in 1:nrow(groups_controls)) {
   keep_vector <- NULL
   
   for (j in 1:nrow(d)) {
-    include_test <- if_else(d$test.Day[j]-last_included_test>=30, T, F)
+    include_test <- if_else(d$test.Day[j]-last_included_test>=7, T, F)
     if(include_test) {
       last_included_test <- d$test.Day[j]
     }
@@ -515,5 +517,5 @@ full_match %>% select(group, case, test.Day, Institution, BuildingId, n, has.pri
 
 # change file path based on matching specifications
 # primary analysis saves as matched_building_3_7days-12matching-[date].csv
-full_match %>% select(!c(n, Day, Night)) %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_stricter_no_buildingmatch_limitedrepeatcasecontrol1mo_061725.csv")
+full_match %>% select(!c(n, Day, Night)) %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3daydorm.csv")
 

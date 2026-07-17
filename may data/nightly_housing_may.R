@@ -1,0 +1,168 @@
+# Sophia Tan 12/15/23
+# Clean nightly housing data 5/26/23
+
+rm(list=ls())
+gc() 
+
+library(tidyverse)
+library(readr)
+library(lubridate)
+
+setwd("D:/CCHCS_premium/CDCR Data/May 26 2023 Data/")
+
+cols <- read.table("NightlyHousing_20230526.csv",sep=";",header = T,nrows = 1000)
+cols %>% filter(Night>="2020-02-28")
+cols %>% write.csv("D:/CCHCS_premium/st/indirects/spatial/test-housing.csv")
+
+check <- fread("test-housing.csv", select = 1L)
+num_rows <- nrow(dt)
+
+library(readr)
+
+file_path <- "D:/CCHCS_premium/st/indirects/spatial/test-housing.csv"
+chunk_size <- 10 # Choose an appropriate chunk size
+
+# Define a function to process each chunk
+process_chunk <- function(chunk, pos) {
+  # Perform operations on the chunk (e.g., filtering, summarizing)
+  # For example, filter rows where a condition is met:
+  filtered_chunk <- chunk %>% filter(Night > "2020-02-01") 
+  
+  # Return the processed chunk
+  return(chunk)
+}
+
+# Use read_csv_chunked to iterate through the file
+# The callback function will be applied to each chunk
+# If you want to combine the results, you need to handle that in the callback, 
+# or use an alternative package like 'arrow' if the result is still too large
+f <- function(x, pos) subset(x, Night>="2020-02-28")
+nh <- read_delim_chunked("NightlyHousing_20230526.csv", DataFrameCallback$new(f), chunk_size = 50000000, delim = ";")
+
+nh <- nh %>% select(Night,ResidentId,RoomId,Institution,BuildingId,HousingProgram,ActivityCohortId,RoomType)
+
+nh <- nh %>% mutate(Night=as.Date(Night), Day=Night+1)
+
+nh %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/housing_full_pandemic_051323-03182026.csv")
+
+# check out the results
+nh <- read_csv("D:/CCHCS_premium/st/indirects/spatial/housing_full_pandemic_051323.csv")
+
+head(nh)
+
+min(nh$Night)
+max(nh$Night)
+
+# nh <- nh %>% mutate(Night=as.Date(Night), Day=Night+1)
+
+general_housing <- c("PF","VAR","FV","GP")
+medical <- c("OHU","CTC","EOP","PIP","FLX","ICF","MCB","HSP","PSU")
+work<-c("FH","WC","CMP")
+sensitive <- c("SNY","ASU","DR","SHU","SRH","PHU","LRH","RGP")
+reception <- c("THU","RC")
+
+solid_80s <- c(1,2,3,6,7,8,13,16,19,20,21,22,23,24,25,26,27,28,29,31,33,34,35)
+solid_40s <- c(4,5,10,15,17,30)
+barred_unknown <- c(9,11,12,14,18,32)
+
+nh <- nh %>%
+  mutate(hp_group=case_when(HousingProgram %in% general_housing~"G",
+                            HousingProgram %in% medical~"M",
+                            HousingProgram %in% reception~"R",
+                            HousingProgram %in% sensitive~"S",
+                            HousingProgram %in% work~"W"))
+
+nh <- nh %>% 
+  mutate(inst_group=case_when(Institution %in% solid_80s|Institution %in% solid_40s~"S",
+                              Institution %in% barred_unknown~"B"),
+         hp_group=case_when(HousingProgram %in% general_housing|HousingProgram %in% sensitive|HousingProgram %in% work~"G",
+                            HousingProgram %in% medical~"M",
+                            HousingProgram %in% reception~"R"))
+
+summary_data <- nh %>% group_by(Institution, inst_group, BuildingId, hp_group) %>% group_keys()
+summary_data %>% group_by(Institution, BuildingId) %>% filter(n()>1)
+excluded_buildings <- summary_data %>% group_by(Institution, BuildingId) %>% filter(n()>1) %>% group_keys()
+included_buildings <- summary_data %>% group_by(Institution, BuildingId) %>% filter(n()==1)
+included_buildings_labeled <- included_buildings %>% group_by(inst_group, hp_group) %>% mutate(housing_label=cur_group_id())
+included_buildings_labeled %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/housing_labels_group_may.csv")
+
+nh_after_3_1_2020 <- nh_after_3_1_2020 %>%
+  mutate(inst_group=case_when(Institution %in% general~"G",
+                              Institution %in% institution_reception~"R",
+                              Institution %in% medical~"M",
+                              Institution %in% high_security~"H"))
+
+nh_after_3_1_2020 %>% group_by(Institution, FacilityId, HousingProgram) %>% summarise(inst_group=first(inst_group), n=n()) %>% view()
+
+# remove data if missing housing info
+nh_after_3_1_2020 <- nh_after_3_1_2020 %>% filter(!BuildingId %>% is.na())
+
+# update roomtypes (leftover cleaning from a different analysis - not needed for this one)
+nh_after_3_1_2020_roomtypes <- nh_after_3_1_2020 %>% group_by(Institution, RoomId, RoomType) %>% 
+  summarise(n=n()) %>%
+  group_by(Institution, RoomId) %>% filter(!RoomType %>% is.na()) %>% 
+  arrange(Institution, RoomId, desc(n)) %>% select(!n) %>%
+  distinct(Institution, RoomId, .keep_all = T)
+
+nh_after_3_1_2020 <- nh_after_3_1_2020 %>% left_join(nh_after_3_1_2020_roomtypes, by=c("Institution", "RoomId"))
+nh_after_3_1_2020 <- nh_after_3_1_2020 %>% 
+  select(!RoomType.x) %>% rename("RoomType"="RoomType.y") 
+
+nh_after_3_1_2020_testroomtypes <- nh_after_3_1_2020 %>% group_by(Institution, RoomId, Night) %>% 
+  summarise(RoomType=first(RoomType), n=n())
+nh_after_3_1_2020_testroomtypes <- nh_after_3_1_2020_testroomtypes %>% mutate(roomtype_simple=if_else(n<3, "Cell", "Dorm"))
+nh_after_3_1_2020_testroomtypes %>% group_by(RoomType) %>% summarise(sum(n>2)/n()) # almost all cells and rooms have <3 people and almost all dorms have >3 people
+
+nh_after_3_1_2020 <- nh_after_3_1_2020 %>% 
+  mutate(RoomType.simple=case_when(RoomType%in%c(1,2,4,6)~0,
+                                   RoomType%in%c(3,5)~1,
+                                   T~NA))
+
+# Residents without RoomType data (n=2 with ResidentIds 1629006254 1630486718)
+(nh_after_3_1_2020 %>% filter(Night>="2021-12-15"&RoomType%>%is.na()))$ResidentId %>% unique()
+
+# split raw housing data into four groups for memory
+residents <- nh_after_3_1_2020$ResidentId%>%unique()
+residents <- data.frame(ResidentId = residents,
+                        group = rep(1:4, length.out=length(residents)))
+
+nh_after_3_1_2020 <- nh_after_3_1_2020 %>% left_join(residents)
+
+list_housing_data <- nh_after_3_1_2020 %>% group_by(group) %>% group_split()
+
+for(i in 1:4){
+  write_csv(list_housing_data[[i]]%>%select(!group),paste0("D:/CCHCS_premium/st/leaky/raw-data/housing_subset", i,".csv"))
+}
+
+
+# load housing data
+housing <- NULL
+for(i in 1:4){
+  housing <- rbind(housing, read_csv(paste0("D:/CCHCS_premium/st/leaky/raw-data/housing_subset", i,".csv")))
+}
+# keep only pandemic housing data
+housing <- housing %>% filter(Night>="2020-03-01") %>% filter(Night <= "2022-12-15")
+gc()
+
+first_incarcerated <- housing %>% 
+  group_by(ResidentId) %>%
+  summarise(first=min(Night))
+
+first_incarcerated %>% filter(first<"2020-04-01")
+first_incarcerated %>% filter(first>="2020-04-01") # 54986 residents incarcerated on or after 4/1/2020
+
+first_incarcerated %>% filter(first>="2020-04-01") %>% 
+  ggplot(aes(first)) + geom_histogram() + 
+  scale_x_date("Date incarcerated", date_breaks = "2 month") + 
+  scale_y_continuous("Number of residents") +
+  theme(axis.text.x = element_text(angle=90))
+
+
+new <- housing %>% filter(ResidentId %in%(first_incarcerated %>% filter(first>="2020-04-01"))$ResidentId)
+
+new_housing <- new %>% group_by(ResidentId, Institution, BuildingId) %>% 
+  summarise(n=n()) %>% 
+  group_by(ResidentId) %>% filter(n==max(n))
+
+new_housing%>%ggplot(aes(Institution)) + geom_bar() + scale_y_continuous("Number of residents") + labs(title="Distribution of residents incarcerated after March 2020")
+(new_housing$Institution%>%table())/nrow(new_housing)*100

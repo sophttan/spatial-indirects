@@ -520,5 +520,5 @@ full_match %>% select(group, case, test.Day, Institution, BuildingId, n, has.pri
 
 # change file path based on matching specifications
 # primary analysis saves as matched_building_3_7days-12matching-[date].csv
-full_match %>% select(!c(n, Day, Night)) %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_dormactivity.csv")
+full_match %>% select(!c(n, Day, Night)) %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_dormactivity_fulltest.csv")
 

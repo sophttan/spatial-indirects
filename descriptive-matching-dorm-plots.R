@@ -2,8 +2,12 @@
 # Plot descriptive data on match quality
 library(tidyverse)
 library(readr)
-library(lubridate)
 library(patchwork)
+require(ggplot2)
+require(cowplot)
+require(ggh4x)
+require(RColorBrewer)
+
 
 # building_recent_inf <- read_csv("D:/CCHCS_premium/st/indirects/spatial/building_recent_infections.csv")
 # 
@@ -38,7 +42,7 @@ age <- ggplot(grouped) +
         axis.title.x = element_blank(),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 risk <- ggplot(grouped) + 
   geom_histogram(aes(risk_diff, y=..density..), binwidth = 1) + 
@@ -50,7 +54,7 @@ risk <- ggplot(grouped) +
         axis.title.x = element_blank(),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 inf <- ggplot(grouped) + 
   geom_histogram(aes(inf_diff, y=..density..)) + 
@@ -61,7 +65,7 @@ inf <- ggplot(grouped) +
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 vacc <- ggplot(grouped) + 
   geom_histogram(aes(vacc_diff, y=..density..)) + 
@@ -73,7 +77,7 @@ vacc <- ggplot(grouped) +
         axis.title.x = element_blank(),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 
 data <- data %>% mutate(case=factor(case, levels=c(1,0), labels=c("Case", "Control")))
@@ -90,7 +94,7 @@ age_overall <- data %>% ggplot(aes(age, group=case, fill=case)) +
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 risk_overall <- data %>% ggplot(aes(risk, group=factor(case), fill=factor(case))) + 
   geom_histogram(aes(y = ..density..), binwidth=1, position="identity", alpha=0.5) + 
@@ -103,7 +107,7 @@ risk_overall <- data %>% ggplot(aes(risk, group=factor(case), fill=factor(case))
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 inf_overall <- data %>% ggplot(aes(time_since_inf, group=factor(case), fill=factor(case))) + 
   geom_histogram(aes(y = ..density..), position="identity", alpha=0.5) + 
@@ -116,7 +120,7 @@ inf_overall <- data %>% ggplot(aes(time_since_inf, group=factor(case), fill=fact
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 
 vacc_overall <- data %>% ggplot(aes(time_since_vacc, group=factor(case), fill=factor(case))) +
@@ -130,7 +134,7 @@ vacc_overall <- data %>% ggplot(aes(time_since_vacc, group=factor(case), fill=fa
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 age_overall/risk_overall/vacc_overall/inf_overall
 
@@ -143,20 +147,20 @@ case_control
 # dorm
 p1 <- ggplot(grouped) + 
   geom_histogram(aes(building_inf, y=..density..)) + 
-  scale_x_continuous("Difference between matched dormitories", expand=c(0, 0)) + 
+  scale_x_continuous("Difference between matched dormitory rooms", expand=c(0, 0)) + 
   scale_y_continuous("Density", expand=c(0, 0)) + 
-  labs(title="B. Match quality between dormitories",
+  labs(title="B. Match quality between dormitory rooms",
        subtitle="Proportion of residents with prior SARS-CoV-2 infection") + 
   theme(panel.background = element_blank(),
         panel.border= element_rect(fill=NA),
         axis.title.x = element_blank(),
-        strip.text.x = element_text(face="bold", size=10),
+        strip.text.x = element_text(face="bold", size=10, family="Arial"),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 p2 <- ggplot(grouped) + 
   geom_histogram(aes(building_inf_time, y=..density..)) + 
-  scale_x_continuous("Difference between matched dormitories", expand=c(0, 0)) + 
+  scale_x_continuous("Difference between matched dormitory rooms", expand=c(0, 0)) + 
   scale_y_continuous("Density", expand=c(0, 0)) + 
   labs(subtitle="Average days since last SARS-CoV-2 infection") + 
   theme(panel.background = element_blank(),
@@ -164,21 +168,22 @@ p2 <- ggplot(grouped) +
         axis.title.x = element_blank(),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 
 p3 <- ggplot(grouped) + 
   geom_histogram(aes(building_recent_inf, y=..density..)) + 
-  scale_x_continuous("Difference between matched dormitories", expand=c(0, 0)) + 
+  scale_x_continuous("Difference between matched dormitory rooms", expand=c(0, 0)) + 
   scale_y_continuous("Density", expand=c(0, 0)) + 
   labs(subtitle="Proportion of residents recently incarcerated") + 
   theme(panel.background = element_blank(),
         panel.border= element_rect(fill=NA),
         strip.text.x = element_text(face="bold", size=10),
         strip.background = element_rect(fill=NA,colour="black"),
-        text=element_text(size=10, family="sans")) 
+        text=element_text(size=10, family="Arial")) 
 dorm <- p1/p2/p3
 
 
 total <- case_control|dorm
 total
 
+ggsave(here::here("figures/match_dorm.jpg"), height=6, width=8.5, dpi=300)

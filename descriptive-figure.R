@@ -7,13 +7,13 @@ gc()
 library(tidyverse)
 library(readr)
 library(patchwork)
-require(patchwork)
 require(ggplot2)
 require(cowplot)
 require(ggh4x)
 require(RColorBrewer)
 
 inf <- read_csv("D:/CCHCS_premium/st/cleaned-data/infection_data051324.csv")
+vaccines <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/complete_vaccine_data121523.csv") 
 # testing <- read_csv("D:/CCHCS_premium/st/cleaned-data/complete_testing_data051324.csv") 
 
 # overlay testing and infection data
@@ -68,7 +68,7 @@ vacc <- housing_vacc_summary_day %>% ggplot(aes(as.POSIXct(Day), any_median)) +
         axis.text.x = element_text(angle=90),
         legend.title=element_blank(),
         panel.background = element_blank(),
-        text=element_text(size=10, family="Helvetica"))  
+        text=element_text(size=13, family="Arial"))  
 
 
 inf <- inf_plot_group %>% filter(Day>="2020-12-01"&Day<="2022-12-15") %>%
@@ -86,9 +86,9 @@ inf <- inf_plot_group %>% filter(Day>="2020-12-01"&Day<="2022-12-15") %>%
         axis.text.x = element_text(angle=90, vjust=1),
         legend.position="none",
         panel.background = element_blank(),
-        text=element_text(size=10, family="Helvetica")) 
+        text=element_text(size=13, family="Arial")) 
 inf/vacc
-
+ggsave(here::here("figures/descriptive-fig.jpg"), height=9, width=7, dpi=300)
 
 housing_room_size <- housing %>% 
   filter(Day>="2020-12-01") %>% filter(!Institution%>%is.na()) %>%
@@ -128,7 +128,8 @@ p2 <- housing_building_size%>%ggplot(aes(building_n)) + geom_histogram() +
 inf/vacc/(p1|p2)
 
 
-
+inf/vacc
 ggsave("D:/CCHCS_premium/st/covid-indirects/figures/inf_test.jpg", width=10, height=5, dpi=300)
 
-
+p1
+p2

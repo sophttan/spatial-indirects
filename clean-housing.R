@@ -10,91 +10,24 @@ library(lubridate)
 
 setwd("D:/CCHCS_premium/CDCR Data/May 26 2023 Data/")
 
-nh <- read.table("NightlyHousing_20230526.csv", sep = ";", header=T, nrows = 150000000)
-
-
-chunk_size <- 5000000 # the larger the chunk the more RAM it'll take but the faster it'll go 
-skip_size <- 20*chunk_size
-
-i <- 0 # set i to 0 as it'll increase as we loop through the chunks
-
 cols <- read.table("NightlyHousing_20230526.csv",sep=";",header = T,nrows = 1)%>%names()
-
 
 library(sqldf)
 
-query_string <- "select Night,ResidentId,RoomId,Institution,FacilityId,BuildingId,HousingProgram,ActivityCohortId,RoomType from file where Night >= '2020-03-01' and Night <= '2022-12-15'"
+query_string <- "select Night,ResidentId,RoomId,Institution,FacilityId,BuildingId,HousingProgram,ActivityCohortId,RoomType from file where Night >= '2020-03-01'"
 nh <- read.csv.sql(file = "NightlyHousing_20230526.csv", sep=";", sql = query_string)
 
-#or rather than saving all of the raw data in f, you may want to perform a sum
-
-f_sum <- read.csv.sql(file = "f.csv",
-                      sql = "select sum(Value) from file where City=='Cambridge' " )
-
-repeat {
-  print(i)
-  
-  # things to do only on the first read-through 
-  if(i==0){
-    # read in columns only on the first go
-    # grab_header <- TRUE
-    # load the chunk
-    tmp_chunk <- read.table("NightlyHousing_20230526.csv",sep=";",nrows = 10,skip=skip_size,col.names = cols,
-                            colClasses = c("Date", "numeric","numeric","numeric","character","numeric","numeric",
-                                           "numeric","numeric","numeric","character","numeric","numeric","numeric"))
-    
-    # subset only to desired criteria
-    tmp_chunk_keep <- tmp_chunk[,"Night"] >= "2020-03-01" & tmp_chunk[,"Night"] <= "2022-12-15"
-    
-    # initiate container for desired data
-    nh <- tmp_chunk[tmp_chunk_keep,] %>% select(!c(BunkId, BedLevel, FloorNumber, RoomCapacity, BunkCapacity)) # save desired subset in initial container
-    # cols <- colnames(nh) # save column names to re-use on next chunks
-  }
-  
-  # things to do on all subsequent non-first chunks
-  else if(i>0){
-    grab_header=FALSE
-    tmp_chunk <- read.table("NightlyHousing_20230526.csv",sep=";",nrows = chunk_size,header=grab_header,skip=skip_size,col.names=cols,
-                            colClasses = c("Date", "numeric","numeric","numeric","character","numeric","numeric",
-                                           "numeric","numeric","numeric","character","numeric","numeric","numeric"))
-    gc()
-    
-    # set stopping criteria for the loop
-    # when it reads in 0 rows, exit loop
-    if(nrow(tmp_chunk)==0){break}
-    
-    # subset only to desired criteria
-    tmp_chunk_keep <- tmp_chunk[,"Night"] >= "2020-03-01" & tmp_chunk[,"Night"] <= "2022-12-15"
-    
-    # append to existing dataframe
-    nh <- rbind(nh, tmp_chunk[tmp_chunk_keep,]%>% select(!c(BunkId, BedLevel, FloorNumber, RoomCapacity, BunkCapacity)))
-  }
-  # add 1 to i to avoid the things needed to do on the first read-in
-  i<-i+1
-  skip_size <- skip_size+chunk_size
-  
-  print(tail(nh))
-}
-
-nhfirst <- nh
-nh %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/housing_full_pandemic033125.csv")
+nh %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/housing_full_pandemic_051323.csv")
 
 # check out the results
 head(nh)
 
 security <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/cleaned_security_data021324.csv") 
 
-min(nh_after_3_1_2020$Night)
-max(nh_after_3_1_2020$Night)
+min(nh$Night)
+max(nh$Night)
 
-# keep only data during pandemic and study period
-nh_after_3_1_2020 <- nh %>% filter(Night >= "2020-03-01" & Night <= "2022-12-15")
-rm(nh)
-gc()
-
-names(nh_after_3_1_2020)
-
-nh_after_3_1_2020 <- nh_after_3_1_2020 %>% mutate(Night=as.Date(Night), Day=Night+1)
+nh <- nh_after_3_1_2020 %>% mutate(Night=as.Date(Night), Day=Night+1)
 
 nh_with_security <- nh_after_3_1_2020 %>% left_join(security, by="ResidentId")
 nh_with_security <- nh_with_security %>% 
