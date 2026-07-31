@@ -3,7 +3,7 @@
 # Clean risk data 
 # risk data is only available through 12/16/2022
 
-source(here::here("config.R"))
+source(here::here("0-config.R"))
 
 setwd("D:/CCHCS_premium/CDCR Data/Dec 16 2022 Data/")
 
