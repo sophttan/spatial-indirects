@@ -1,10 +1,7 @@
 # Sophia Tan 12/13/23
 # Cleaning CDCR COVID-19 vaccination data through 5/26/23
 
-rm(list=ls())
-gc()
-
-source(here::here("config.R"))
+source(here::here("0-config.R"))
 
 setwd("D:/CCHCS_premium/CDCR Data/May 26 2023 Data/")
 

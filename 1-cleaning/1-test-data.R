@@ -2,7 +2,7 @@
 # Combining CDCR COVID Infection and Testing Data through 5/26/23 
 # Analysis uses testing and infection data 3/1/20-12/15/22 
 
-source(here::here("config.R"))
+source(here::here("0-config.R"))
 
 setwd("D:/CCHCS_premium/CDCR Data/May 26 2023 Data/")
 
