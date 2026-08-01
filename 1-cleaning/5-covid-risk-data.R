@@ -31,3 +31,15 @@ covid_risk
 covid_risk %>% select(!c(Comorbidity, Month, interval, duration)) %>% 
   rename("risk"="Value", "risk.start"="Starting", "risk.end"="Ending") %>%
   write_csv("D:/CCHCS_premium/st/leaky/cleaned-data/covid_risk_score012324.csv")
+
+
+# calculate average risk over time based on available data
+# will use this as a proxy for risk from December 17, 2022-May 2023)
+covid_risk <- covid_risk %>% replace_na(list(Ending=as.Date("2022-12-16"))) %>%
+  mutate(interval = interval(Starting, if_else(Ending=="2022-12-16", Ending, Ending-1)), duration = time_length(interval, unit = "days")+1,
+         Value=as.numeric(Value) )
+
+covid_risk_may <- covid_risk %>% group_by(ResidentId) %>% summarise(risk=sum(Value*duration)/sum(duration))
+
+covid_risk_may %>% 
+  write_csv("D:/CCHCS_premium/st/leaky/cleaned-data/covid_risk_score_may.csv")

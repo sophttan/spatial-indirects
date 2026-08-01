@@ -4,50 +4,14 @@
 # Exact matching on building and security level, time, infection and vaccine status (cases and controls only)
 # Distance matching on age (case and control and roommates), risk (case and control and roommates), time since last infection and last vaccine (cases and controls only)
 
-rm(list=ls())
-gc() 
+source(here::here("0-config.R"))
 
-library(tidyverse)
-library(readr)
-library(lubridate)
-library(MatchIt)
-
+# load data
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_3-6daydorm_may-032326.csv")
 
-room_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-032326.csv")
-# room_recent_inf_summary <- room_recent_inf_summary %>% select(ResidentId, Institution, BuildingId, RoomId, Day, inc_late, time_since_inf, has_prior_inf, last_inf_Day)
-# room_recent_inf_summary <- room_recent_inf_summary %>%
-#   group_by(ResidentId) %>% arrange(ResidentId, Day) %>%
-#   fill(last_inf_Day, .direction="down") %>% 
-#   mutate(time_since_inf = as.numeric(Day-last_inf_Day)-14,
-#          has_prior_inf=if_else(!last_inf_Day%>%is.na(),T,F))
-
-room_recent_inf_summary <- room_recent_inf_summary %>% select(Institution, BuildingId, RoomId, Day, inc_late, time_since_inf, has_prior_inf)
-
-room_recent_inf_summary_early <- room_recent_inf_summary %>% filter(Day<="2021-12-01")
-room_recent_inf_summary_late <- room_recent_inf_summary %>% filter(Day>"2021-12-01")
-
-rm(room_recent_inf_summary)
-gc()
-
-room_recent_inf_summary_early <- room_recent_inf_summary_early %>% 
-  group_by(Institution, BuildingId, RoomId, Day) %>% 
-  summarise(inc_late=mean(inc_late),
-            has_prior_inf=mean(has_prior_inf),
-            mean_time=mean(time_since_inf,na.rm=T))
-
-room_recent_inf_summary_late <- room_recent_inf_summary_late %>% 
-  group_by(Institution, BuildingId, RoomId, Day) %>% 
-  summarise(inc_late=mean(inc_late),
-            has_prior_inf=mean(has_prior_inf),
-            mean_time=mean(time_since_inf,na.rm=T))
-
-room_recent_inf_summary <- rbind(room_recent_inf_summary_early, room_recent_inf_summary_late)
-rm(room_recent_inf_summary_early, room_recent_inf_summary_late)
-gc()
-room_recent_inf_summary %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/room_recent_infections-may-033026.csv")
-
+# add room level covariate data
 room_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/room_recent_infections-may-033026.csv")
+
 data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-6, max_Day=test.Day-3) %>% 
   rowwise() %>%
   slice(rep(1, 4)) %>%
