@@ -6,19 +6,28 @@
 
 source(here::here("0-config.R"))
 
-# load data
+## load data
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_3-6daydorm_may-032326.csv")
 
-# add room level covariate data
-room_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/room_recent_infections-may-033026.csv")
+# # fill in days for roommate definitions
+# # in the main analysis, we require that cases and controls co-reside with one person for the entire preceding period 3-6 days prior to test collection
+# # we conduct sensitivity analyses with 3 day, 0-6 days, and 6-9 days windows
+min_days <- 3
+max_days <- 6
+num_days <- max_days-min_days+1
 
-data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-6, max_Day=test.Day-3) %>% 
+## expand data so there is 1 row for each day included the analysis (covariates are averaged across all days included in the preceding period)
+data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-max_days, max_Day=test.Day-min_days) %>% # change min day and max day if sensitivity analysis
   rowwise() %>%
-  slice(rep(1, 4)) %>%
+  slice(rep(1, num_days)) %>% 
   group_by(row_label) %>%
   mutate(exp_date = seq(min_Day[1], max_Day[1], by = "days")) %>%
   ungroup() %>%
   select(-row_label) 
+
+
+## add room-day level covariate data and average across all days
+room_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/room_recent_infections-may-033026.csv")
 
 data <- data %>% left_join(room_recent_inf_summary, by=c("Institution", "BuildingId", "RoomId", "exp_date"="Day"))
 data <- data %>% group_by(ResidentId, test.Day) %>% mutate(inc_late=mean(inc_late),
@@ -26,9 +35,16 @@ data <- data %>% group_by(ResidentId, test.Day) %>% mutate(inc_late=mean(inc_lat
                                                            prop_prior_inf=mean(has_prior_inf)) %>%
   summarise_all(first)
 data <- data %>% select(!c(has_prior_inf))
+
+## scale room-level covariates (and multiply by 2 to increase weight relative to person-level characteristics)
 data <- data %>% mutate(prop_prior_inc.scale=as.vector(scale(inc_late,T,T))*2)
 data <- data %>% mutate(prop_prior_inf.scale=as.vector(scale(prop_prior_inf,T,T))*2)
 data <- data %>% mutate(mean_time.scale=as.vector(scale(mean_time,T,T))*2)
+
+## add housing labels
+housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/housing_labels_group_may.csv")
+data <- data %>% left_join(housing)
+
 
 # function that generates pairwise distance matrix for cases and controls
 # final distance matrix is n x n where n is number of rows of tbl (1 row per case/control)
@@ -110,10 +126,9 @@ get_distance_dorm <- function(tbl, include_time=T, cutoff_size=0.2, caliper_vacc
   dist_tbl
 }
 
-housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/housing_labels_group_may.csv")
-data <- data %>% left_join(housing)
 
-#### run matching #### 
+
+#### pre-matching #### 
 # matching takes place iteratively for memory
 # distance based matching takes place within exact matching strata (building and security level, vaccine status, prior infection)
 
@@ -122,7 +137,7 @@ match <- NULL
 
 # group data by exact strata
 keys <- data %>% 
-  group_by(Institution, housing_label, num_dose_adjusted, has.prior.inf, level) %>% #, dose.roommate.adjusted, has.prior.inf.roommate
+  group_by(Institution, housing_label, num_dose_adjusted, has.prior.inf, level) %>%
   summarise(control=sum(case!=1), case=sum(case==1)) %>% 
   ungroup() %>%
   mutate(key=1:n())
@@ -137,7 +152,8 @@ data <- data %>% group_by(key) %>% mutate(num_key=n())
 
 cases <- NULL
 controls <- NULL
-# iterate to conduct distance based matching for each exact strata
+# get number of valid matches for each case and control
+# to prioritize different cases and controls with the most possible matches with the rolling window
 for (i in keep$key) {
   gc()
   for_matching_inst <- data %>% filter(key==i) %>% ungroup()
@@ -162,7 +178,9 @@ for (i in keep$key) {
 cases
 controls
 
-# add key grouping if less restrictive
+# apply rolling window to cases and controls in the same room with the same exact matching criteria
+# rationale being that residents in the same room with different levels of direct protection may have different indirect protection
+rolling_window <- 7
 groups_cases <- cases %>% group_by(Institution, BuildingId, RoomId, key) %>% filter(n()>1) %>% group_keys()
 with_window_cases <- NULL
 for (i in 1:nrow(groups_cases)) {
@@ -173,7 +191,7 @@ for (i in 1:nrow(groups_cases)) {
   keep_vector <- NULL
   
   for (j in 1:nrow(d)) {
-    include_test <- if_else(d$test.Day[j]-last_included_test>=30, T, F)
+    include_test <- if_else(d$test.Day[j]-last_included_test>=rolling_window, T, F)
     if(include_test) {
       last_included_test <- d$test.Day[j]
     }
@@ -201,7 +219,7 @@ for (i in 1:nrow(groups_controls)) {
   keep_vector <- NULL
   
   for (j in 1:nrow(d)) {
-    include_test <- if_else(d$test.Day[j]-last_included_test>=30, T, F)
+    include_test <- if_else(d$test.Day[j]-last_included_test>=rolling_window, T, F)
     if(include_test) {
       last_included_test <- d$test.Day[j]
     }
@@ -218,91 +236,15 @@ with_window_controls %>% group_by(Institution, BuildingId, RoomId) %>% filter(n(
 
 with_window_controls %>% filter(num_matches>0&keep)
 
-# data <- data %>% filter(case==0) %>% rbind(with_window %>% filter(num_matches>0&keep) %>% select(names(data)))
-# 
-# 
-# #### run matching #### 
-# # matching takes place iteratively for memory
-# # distance based matching takes place within exact matching strata (building and security level, vaccine status, prior infection)
-# 
-# # empty matched data
-# match <- NULL
-# 
-# # group data by exact strata
-# keys <- data %>% 
-#   group_by(Institution, housing_label, num_dose_adjusted, has.prior.inf, level) %>% #, dose.roommate.adjusted, has.prior.inf.roommate
-#   summarise(control=sum(case!=1), case=sum(case==1)) %>% 
-#   ungroup() %>%
-#   mutate(key=1:n())
-# 
-# # remove strata where there are no controls or no cases (no matching possible)
-# keep <- keys %>% filter(control>0&case>0) %>% filter(!housing_label%>%is.na())
-# data <- data %>% left_join(keep %>% select(!c(control, case))) 
-# 
-# 
-# data <- data %>% group_by(key) %>% mutate(num_key=n())
-# 
-# 
-# cases <- NULL
-# controls <- NULL
-# # iterate to conduct distance based matching for each exact strata
-# for (i in keep$key) {
-#   gc()
-#   for_matching_inst <- data %>% filter(key==i) %>% ungroup()
-#   for_matching_inst <- for_matching_inst %>% arrange(desc(case))
-#   
-#   # get distance matrix
-#   distance_matrix <- get_distance_dorm(for_matching_inst, caliper_inf = 91, caliper_vacc = 91)
-#   
-#   # check for number of cases and number of controls
-#   num_cases <- sum(for_matching_inst$case==1)
-#   num_controls <- sum(for_matching_inst$case==0)
-#   
-#   # check if there are any valid matches (any distance that is not Inf) and skip to next strata if no possible matches
-#   num_valid_matches <- distance_matrix[,(num_cases+1):nrow(for_matching_inst)] %>% as.matrix() %>% apply(1, FUN = function(x){sum(!is.infinite((x)))})
-#   
-#   for_matching_inst <- for_matching_inst %>% mutate(num_matches=num_valid_matches)
-#   cases <- cases %>% rbind(for_matching_inst %>% filter(case==1))
-# }
-# 
-# cases
-# 
-# 
-# groups <- cases %>% group_by(Institution, housing_label, RoomId, key) %>% filter(n()>1) %>% group_keys()
-# with_window <- NULL
-# for (i in 1:nrow(groups)) {
-#   d <- cases %>% filter(Institution==groups$Institution[i]&housing_label==groups$housing_label[i]&RoomId==groups$RoomId[i]&key==groups$key[i])
-#   d <- d %>% arrange(test.Day, desc(num_matches))
-#   
-#   last_included_test <- d$test.Day[1]
-#   keep_vector <- NULL
-#   
-#   for (j in 1:nrow(d)) {
-#     include_test <- if_else(d$test.Day[j]-last_included_test>=7, T, F)
-#     if(include_test) {
-#       last_included_test <- d$test.Day[j]
-#     }
-#     keep_vector <- c(keep_vector, if_else(j==1, T, include_test))
-#   }
-#   
-#   d$keep <- keep_vector
-#   with_window <- rbind(with_window, d)
-# }
-# 
-# with_window <- rbind(with_window, cases %>% group_by(Institution, housing_label, RoomId, key) %>% filter(n()==1) %>% mutate(keep=T))
-# with_window %>% select(Institution, BuildingId, RoomId, test.Day, num_matches, keep) 
-# with_window %>% group_by(Institution, BuildingId, RoomId) %>% filter(n()>1 & any(key%>%is.na()))  %>% select(Institution, BuildingId, RoomId, test.Day, key, keep) 
-# 
-# with_window %>% filter(num_matches>0&keep)
 
-
+# include cases and controls that meet rolling window criteria and have matches
 data <- rbind(with_window_cases %>% filter(num_matches>0&keep) %>% select(names(data)),
               with_window_controls %>% filter(num_matches>0&keep) %>% select(names(data)))
 
 
-
+#### run matching ####
 # matching ratio (can be changed)
-# cases and control are matched 1:2 in primary analysis, matched 1:1 in sensitivity analysis
+# cases and control are matched 1:2 in primary analysis
 ratio <- 2
 
 match <- NULL
@@ -373,86 +315,94 @@ match
 
 
 #### duplicate residents in matches ####
-# some cases are matched to the same resident multiple times
+# some cases are matched to the same resident multiple times (only in analysis with no rolling window)
 # if the resident has multiple negative tests that meet matching criteria
 duplicate_controls <- match %>% group_by(key, subclass) %>% 
   filter(length(unique(RoomId))!=n()) 
 duplicate_controls
 
-unmatched <- data %>% 
-  left_join(match %>% select(key, ResidentId, test.Day) %>% mutate(matched=1)) %>% 
-  filter(matched%>%is.na()) %>%
-  ungroup() %>% select(!matched)
-
-
-no_duplicates <- NULL
-for (i in duplicate_controls$key%>%unique()) {
-  gc()
-  # keep only unmatched cases and controls 
-  # valid matches (no repeated controls) are untouched (keep matching without replacement)
-  for_matching_inst <- unmatched %>% 
-    filter(key==i) 
-  # add in all matches with duplicate controls
-  for_matching_inst <- rbind(for_matching_inst, duplicate_controls %>% filter(key==i) %>% ungroup() %>% select(names(for_matching_inst)))
-  for_matching_inst <- for_matching_inst %>% arrange(desc(case))
+if(duplicate_controls %>% is.null()) {
+  matched_keys <- match %>%
+    group_by(key, subclass, duplicate) %>% 
+    group_keys() %>% mutate(group = 1:n())
+  full_match <- full_match %>% left_join(matched_keys) %>% mutate(id=1:n())
+} else {
+  unmatched <- data %>% 
+    left_join(match %>% select(key, ResidentId, test.Day) %>% mutate(matched=1)) %>% 
+    filter(matched%>%is.na()) %>%
+    ungroup() %>% select(!matched)
   
-  # get distance matrix
-  distance_matrix <- get_distance_dorm(for_matching_inst, caliper_inf = 91, caliper_vacc = 91)
-  
-  # check for number of cases and number of controls
-  num_cases <- sum(for_matching_inst$case==1)
-  num_controls <- sum(for_matching_inst$case==0)
-  
-  # check for multiple eligible tests from same control
-  # check distance matrix between cases and controls (ignore part of distance matrix that compares controls to each other)
-  distance_matrix_cases_res <- cbind(RoomId=for_matching_inst[(num_cases+1):nrow(for_matching_inst),]$RoomId, distance_matrix[(num_cases+1):nrow(for_matching_inst),1:num_cases]) %>% as.data.frame()
-  distance_matrix_cases_res <- distance_matrix_cases_res %>% 
-    group_by(RoomId) %>% 
-    mutate_at(2:ncol(.),
-              # change distance to inf if resident is eligible as control for a single case multiple times
-              # if eligible multiple times, keep the test that is the best match
-              function(x){if_else(1:n()==which.min(x),x,Inf)}) 
-  
-  # update distance in full matrix
-  distance_matrix[(num_cases+1):nrow(for_matching_inst),1:num_cases] <- distance_matrix_cases_res[,2:ncol(distance_matrix_cases_res)]%>%as.matrix()
-  distance_matrix[1:num_cases,(num_cases+1):nrow(for_matching_inst)] <- t(distance_matrix_cases_res[,2:ncol(distance_matrix_cases_res)]%>%as.matrix())
-  
-  # check if there are any valid matches (any distance that is not Inf) and skip to next strata if no possible matches
-  no_valid_matches <- all(distance_matrix[(num_cases+1):nrow(for_matching_inst),1:num_cases]%>%is.infinite())
-  if(no_valid_matches) {next}
-  
-  ## edge cases that break matchit package function
-  # if there is only 1 case, match all possible controls in order of distance (number of matches can be anywhere from 1 to ratio)
-  if(num_cases==1) {
-    for_matching_inst$distance <- distance_matrix[,1]
-    for_matching_inst <- for_matching_inst %>% arrange(desc(case), distance) 
+  no_duplicates <- NULL
+  for (i in duplicate_controls$key%>%unique()) {
+    gc()
+    # keep only unmatched cases and controls 
+    # valid matches (no repeated controls) are untouched (keep matching without replacement)
+    for_matching_inst <- unmatched %>% 
+      filter(key==i) 
+    # add in all matches with duplicate controls
+    for_matching_inst <- rbind(for_matching_inst, duplicate_controls %>% filter(key==i) %>% ungroup() %>% select(names(for_matching_inst)))
+    for_matching_inst <- for_matching_inst %>% arrange(desc(case))
     
-    num_match <- min(nrow(for_matching_inst%>%filter(case==0&!distance%>%is.infinite())), ratio) 
-    for_matching_inst <- for_matching_inst[1:(num_match+1),] %>% select(!distance)
+    # get distance matrix
+    distance_matrix <- get_distance_dorm(for_matching_inst, caliper_inf = 91, caliper_vacc = 91)
     
-    no_duplicates <- rbind(no_duplicates, cbind(id=1:(num_match+1), subclass=rep(1,num_match+1), for_matching_inst))
-    next
+    # check for number of cases and number of controls
+    num_cases <- sum(for_matching_inst$case==1)
+    num_controls <- sum(for_matching_inst$case==0)
+    
+    # check for multiple eligible tests from same control
+    # check distance matrix between cases and controls (ignore part of distance matrix that compares controls to each other)
+    distance_matrix_cases_res <- cbind(RoomId=for_matching_inst[(num_cases+1):nrow(for_matching_inst),]$RoomId, distance_matrix[(num_cases+1):nrow(for_matching_inst),1:num_cases]) %>% as.data.frame()
+    distance_matrix_cases_res <- distance_matrix_cases_res %>% 
+      group_by(RoomId) %>% 
+      mutate_at(2:ncol(.),
+                # change distance to inf if resident is eligible as control for a single case multiple times
+                # if eligible multiple times, keep the test that is the best match
+                function(x){if_else(1:n()==which.min(x),x,Inf)}) 
+    
+    # update distance in full matrix
+    distance_matrix[(num_cases+1):nrow(for_matching_inst),1:num_cases] <- distance_matrix_cases_res[,2:ncol(distance_matrix_cases_res)]%>%as.matrix()
+    distance_matrix[1:num_cases,(num_cases+1):nrow(for_matching_inst)] <- t(distance_matrix_cases_res[,2:ncol(distance_matrix_cases_res)]%>%as.matrix())
+    
+    # check if there are any valid matches (any distance that is not Inf) and skip to next strata if no possible matches
+    no_valid_matches <- all(distance_matrix[(num_cases+1):nrow(for_matching_inst),1:num_cases]%>%is.infinite())
+    if(no_valid_matches) {next}
+    
+    ## edge cases that break matchit package function
+    # if there is only 1 case, match all possible controls in order of distance (number of matches can be anywhere from 1 to ratio)
+    if(num_cases==1) {
+      for_matching_inst$distance <- distance_matrix[,1]
+      for_matching_inst <- for_matching_inst %>% arrange(desc(case), distance) 
+      
+      num_match <- min(nrow(for_matching_inst%>%filter(case==0&!distance%>%is.infinite())), ratio) 
+      for_matching_inst <- for_matching_inst[1:(num_match+1),] %>% select(!distance)
+      
+      no_duplicates <- rbind(no_duplicates, cbind(id=1:(num_match+1), subclass=rep(1,num_match+1), for_matching_inst))
+      next
+    }
+    
+    # if >1 case and >1 control, use matchit function
+    matched_data <- matchit(case~Institution,
+                            data = for_matching_inst, 
+                            distance = distance_matrix, 
+                            ratio=ratio)
+    
+    print(matched_data %>% summary())
+    no_duplicates <- rbind(no_duplicates, matched_data %>% get_matches() %>% select(!weights))
   }
   
-  # if >1 case and >1 control, use matchit function
-  matched_data <- matchit(case~Institution,
-                          data = for_matching_inst, 
-                          distance = distance_matrix, 
-                          ratio=ratio)
+  # relabel match groups to be unique across all institutions (subclass currently 1:n within exact strata (keys))                                                                                 
+  full_match <- match %>% group_by(key, subclass) %>% 
+    filter(length(unique(RoomId))==n()) %>% mutate(duplicate=F) %>% 
+    ungroup() %>%
+    rbind(no_duplicates %>% mutate(duplicate=T))
+  matched_keys <- full_match %>%
+    group_by(key, subclass, duplicate) %>% 
+    group_keys() %>% mutate(group = 1:n())
+  full_match <- full_match %>% left_join(matched_keys) %>% mutate(id=1:n())
   
-  print(matched_data %>% summary())
-  no_duplicates <- rbind(no_duplicates, matched_data %>% get_matches() %>% select(!weights))
 }
 
-# relabel match groups to be unique across all institutions (subclass currently 1:n within exact strata (keys))                                                                                 
-full_match <- match %>% group_by(key, subclass) %>% 
-  filter(length(unique(RoomId))==n()) %>% mutate(duplicate=F) %>% 
-  ungroup() %>%
-  rbind(no_duplicates %>% mutate(duplicate=T))
-matched_keys <- full_match %>%
-  group_by(key, subclass, duplicate) %>% 
-  group_keys() %>% mutate(group = 1:n())
-full_match <- full_match %>% left_join(matched_keys) %>% mutate(id=1:n())
 
 # check that case and controls have test within 2 days and case and controls are not roommates
 full_match %>% group_by(group) %>% arrange(group, desc(case)) %>% 
