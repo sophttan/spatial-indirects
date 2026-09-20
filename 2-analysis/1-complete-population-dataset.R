@@ -41,7 +41,6 @@ building_security <- housing_relevant_security %>% group_by(Institution, Buildin
 building_security %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/building-security-may-032326.csv")
 
 housing_relevant_security <- housing_relevant_security %>% select(!c(Starting, Ending))
-
 gc()
 
 ## add testing data
@@ -64,8 +63,7 @@ housing_relevant_test_filtered %>% filter(inc_late%>%is.na())
 ## add vaccine data
 vaccine <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/complete_vaccine_data121523.csv") 
 vaccine <- vaccine %>% select(ResidentId, Date_offset, num_dose, full_vacc) %>%
-  rename(last.dose=num_dose,
-         full_vacc=full_vacc)
+  rename(last.dose=num_dose)
 
 rm(housing_relevant_security, housing_relevant_test)
 gc()
@@ -113,7 +111,7 @@ housing_relevant_test_filtered_vacc_inf <- housing_relevant_test_filtered_vacc_i
   mutate(last_inf=num_pos)
 
 
-housing_relevant_test_filtered_vacc_inf <- housing_relevant_test_filtered_vacc_inf %>% select(ResidentId, Day, RoomId, Institution, BuildingId, inc_late, last.vacc, last.dose, dose.adjusted, time_since_vacc, num_pos, last_inf, last_inf_Day)
+housing_relevant_test_filtered_vacc_inf <- housing_relevant_test_filtered_vacc_inf %>% select(ResidentId, Day, RoomId, Institution, BuildingId, inc_late, has_test, last_test, last.vacc, last.dose, dose.adjusted, time_since_vacc, num_pos, last_inf, last_inf_Day)
 
 gc()
 
@@ -121,7 +119,7 @@ gc()
 housing_relevant_test_filtered_vacc_inf <- housing_relevant_test_filtered_vacc_inf %>%
   mutate(last_inf_Day=if_else(Day<last_inf_Day, NA, last_inf_Day),
          last_inf=if_else(Day<last_inf_Day, NA, last_inf)) %>%
-  group_by(ResidentId)%>%
+  group_by(ResidentId)%>%arrange(Day)%>%
   fill(last_inf, last_inf_Day, .direction="down") %>%
   mutate(time_since_inf=as.numeric(Day-last_inf_Day)) %>%
   mutate(has_prior_inf=!last_inf%>%is.na()) %>%
@@ -139,24 +137,20 @@ gc()
 
 
 ## save data
-housing_relevant_test_filtered_vacc_inf_final %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-032926.csv")
+housing_relevant_test_filtered_vacc_inf_final %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-092026.csv")
 
 
 
-room_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-032926.csv")
-# room_recent_inf_summary <- room_recent_inf_summary %>% select(ResidentId, Institution, BuildingId, RoomId, Day, inc_late, time_since_inf, has_prior_inf, last_inf_Day)
-# room_recent_inf_summary <- room_recent_inf_summary %>%
-#   group_by(ResidentId) %>% arrange(ResidentId, Day) %>%
-#   fill(last_inf_Day, .direction="down") %>% 
-#   mutate(time_since_inf = as.numeric(Day-last_inf_Day)-14,
-#          has_prior_inf=if_else(!last_inf_Day%>%is.na(),T,F))
+#### housing level covariates ####
+## save room level information (proportion of residents incarcerated late, proportion of residents with prior infection, average time since last infection)
+# dormitory room
+housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-092026.csv")
+housing <- housing %>% select(Institution, BuildingId, RoomId, Day, inc_late, time_since_inf, has_prior_inf)
 
-room_recent_inf_summary <- room_recent_inf_summary %>% select(Institution, BuildingId, RoomId, Day, inc_late, time_since_inf, has_prior_inf)
+room_recent_inf_summary_early <- housing %>% filter(Day<="2021-12-01")
+room_recent_inf_summary_late <- housing %>% filter(Day>"2021-12-01")
 
-room_recent_inf_summary_early <- room_recent_inf_summary %>% filter(Day<="2021-12-01")
-room_recent_inf_summary_late <- room_recent_inf_summary %>% filter(Day>"2021-12-01")
-
-rm(room_recent_inf_summary)
+rm(housing)
 gc()
 
 room_recent_inf_summary_early <- room_recent_inf_summary_early %>% 
@@ -177,45 +171,15 @@ gc()
 room_recent_inf_summary %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/room_recent_infections-may-033026.csv")
 
 
+# building
+housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-092026.csv")
 
+building_recent_inf_summary <- housing %>% 
+  group_by(Institution, BuildingId, Day)%>%
+  summarise(prop_prior_inf=mean(has_prior_inf), 
+            mean_time=mean(time_since_inf,na.rm=T), 
+            prop_recent_inc=mean(inc_late))
 
-room_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-032326.csv")
-# room_recent_inf_summary <- room_recent_inf_summary %>% select(ResidentId, Institution, BuildingId, RoomId, Day, inc_late, time_since_inf, has_prior_inf, last_inf_Day)
-# room_recent_inf_summary <- room_recent_inf_summary %>%
-#   group_by(ResidentId) %>% arrange(ResidentId, Day) %>%
-#   fill(last_inf_Day, .direction="down") %>% 
-#   mutate(time_since_inf = as.numeric(Day-last_inf_Day)-14,
-#          has_prior_inf=if_else(!last_inf_Day%>%is.na(),T,F))
-
-room_recent_inf_summary <- room_recent_inf_summary %>% select(Institution, BuildingId, RoomId, Day, inc_late, time_since_inf, has_prior_inf)
-
-room_recent_inf_summary_early <- room_recent_inf_summary %>% filter(Day<="2021-12-01")
-room_recent_inf_summary_late <- room_recent_inf_summary %>% filter(Day>"2021-12-01")
-
-rm(room_recent_inf_summary)
-gc()
-
-room_recent_inf_summary_early <- room_recent_inf_summary_early %>% 
-  group_by(Institution, BuildingId, RoomId, Day) %>% 
-  summarise(inc_late=mean(inc_late),
-            has_prior_inf=mean(has_prior_inf),
-            mean_time=mean(time_since_inf,na.rm=T))
-
-room_recent_inf_summary_late <- room_recent_inf_summary_late %>% 
-  group_by(Institution, BuildingId, RoomId, Day) %>% 
-  summarise(inc_late=mean(inc_late),
-            has_prior_inf=mean(has_prior_inf),
-            mean_time=mean(time_since_inf,na.rm=T))
-
-room_recent_inf_summary <- rbind(room_recent_inf_summary_early, room_recent_inf_summary_late)
-rm(room_recent_inf_summary_early, room_recent_inf_summary_late)
-gc()
-room_recent_inf_summary %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/room_recent_infections-may-033026.csv")
-
-
-
-housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may.csv")
-building_recent_inf_summary <- housing %>% group_by(Institution, BuildingId, Day)%>%summarise(prop_prior_inf=mean(has_prior_inf), mean_time=mean(time_since_inf,na.rm=T), prop_recent_inc=mean(inc_late))
-building_recent_inf_summary %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/building_recent_infections-may.csv")
+building_recent_inf_summary %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/building_recent_infections-may-032926.csv")
 
 

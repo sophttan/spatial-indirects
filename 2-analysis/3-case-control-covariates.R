@@ -23,15 +23,9 @@ total <- total %>% mutate(has.prior.inf=case_when(case==1&num_pos>1~1,
 
 # load covariate data  
 vaccine <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/complete_vaccine_data121523.csv") 
-security <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/cleaned_security_data021324.csv") 
-demo <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/demographic121523.csv") %>% mutate(age=2022-BirthYear) %>% select(ResidentId, age)
-
-# combine risk datasets
-risk <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/covid_risk_score012324.csv")
-risk2 <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/covid_risk_score_may.csv")
-risk2 <- risk2 %>% mutate(risk.start="2022-12-16",risk.end="2023-05-26")
-risk<-risk%>%rbind(risk2)
-
+security <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/cleaned_security_data_may.csv") 
+demo <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/demographic121523.csv") %>% select(ResidentId, BirthYear)
+risk <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/covid_risk_score_may.csv")
 inf <- read_csv("D:/CCHCS_premium/st/cleaned-data/infection_data051324.csv") %>%
   select(ResidentId, Day) %>% rename(last.inf=Day)
 
@@ -78,7 +72,9 @@ total_vacc_security <- total_vacc_security %>% select(!c(Starting, Ending))
 # add in age data for case/control and for roommates
 total_vacc_security_demo <- total_vacc_security %>% 
   left_join(demo, by=c("ResidentId")) %>% 
-  left_join(demo, by=c("Roommate"="ResidentId"), suffix=c("", ".roommate"))
+  left_join(demo, by=c("Roommate"="ResidentId"), suffix=c("", ".roommate")) %>% 
+  mutate(Year=year(test.Day)) %>%
+  mutate(age=Year-BirthYear, age.roommate=Year-BirthYear.roommate) 
 
 
 # add in risk data for case/control and for roommates

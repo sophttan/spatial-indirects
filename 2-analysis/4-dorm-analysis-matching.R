@@ -41,7 +41,7 @@ data <- data %>% mutate(prop_prior_inc.scale=as.vector(scale(inc_late,T,T))*2)
 data <- data %>% mutate(prop_prior_inf.scale=as.vector(scale(prop_prior_inf,T,T))*2)
 data <- data %>% mutate(mean_time.scale=as.vector(scale(mean_time,T,T))*2)
 
-## add housing labels
+## add housing labels based on construction era and function
 housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/housing_labels_group_may.csv")
 data <- data %>% left_join(housing)
 
