@@ -11,7 +11,7 @@ require(RColorBrewer)
 
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-033026.csv")
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-033026.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-092226.csv")
 
 res <- read_csv(here::here("results/may/dorm/main_casecontrol_conditional.csv"))
 res <- res %>% filter(grepl("vacc", x))
@@ -82,7 +82,7 @@ p2<-ggplot(res, aes(x=prop, y=point)) + geom_point() +
   geom_hline(yintercept=0, linetype=2) +   
   geom_label(aes(y=lb+8,label=paste0("N=",n)),size=3,label.size = NA)+
   facet_grid2(~analysis, space="free_x", scales="free_x", render_empty = F, switch = "y") + 
-  scale_y_continuous(position = "left", "Indirect protection (%)",breaks=seq(-50,100,25)) + 
+  scale_y_continuous(position = "left", "Indirect protection (%)",breaks=seq(-25,100,25)) + 
   scale_x_discrete("Dormitory room vaccine coverage") + 
   scale_color_brewer(palette = "Dark2") + 
   labs(subtitle="A") + 

@@ -18,3 +18,5 @@ require(cowplot)
 require(ggh4x)
 require(RColorBrewer)
 
+library(lmtest)
+library(sandwich)

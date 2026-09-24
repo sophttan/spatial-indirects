@@ -13,11 +13,9 @@ library(lubridate)
 library(MatchIt)
 
 building_recent_inf_summary <- read_csv("D:/CCHCS_premium/st/indirects/spatial/building_recent_infections-may-032926.csv")
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_3-6daybuilding_may-032326.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_3-6daybuilding_may-092126.csv")
 
-# test <- building_recent_inf_summary %>% full_join(housing_inf, by=c("Institution", "BuildingId", "Day"))
-
-housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/housing_labels_group_may.csv.csv")
+housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/housing_labels_group_may.csv")
 # housing <- housing %>% 
 #   mutate(inst_group=if_else(inst_group=="S80"|inst_group=="S40", "S", inst_group),
 #          hp_group=if_else(hp_group=="W"|hp_group=="S","G",hp_group)) %>%
@@ -208,7 +206,7 @@ for (i in 1:nrow(groups_cases)) {
   keep_vector <- NULL
   
   for (j in 1:nrow(d)) {
-    include_test <- if_else(d$test.Day[j]-last_included_test>=30, T, F)
+    include_test <- if_else(d$test.Day[j]-last_included_test>=7, T, F)
     if(include_test) {
       last_included_test <- d$test.Day[j]
     }
@@ -236,7 +234,7 @@ for (i in 1:nrow(groups_controls)) {
   keep_vector <- NULL
   
   for (j in 1:nrow(d)) {
-    include_test <- if_else(d$test.Day[j]-last_included_test>=30, T, F)
+    include_test <- if_else(d$test.Day[j]-last_included_test>=7, T, F)
     if(include_test) {
       last_included_test <- d$test.Day[j]
     }

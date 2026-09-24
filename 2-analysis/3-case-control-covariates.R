@@ -3,9 +3,9 @@
 
 source(here::here("0-config.R"))
 
-#### combine case and control data ####
-cases_final <- read_csv("D:/CCHCS_premium/st/indirects/spatial/cases3-6daydorm-may-032326.csv")
-tests_final <- read_csv("D:/CCHCS_premium/st/indirects/spatial/controls3-6daydorm-may-032326.csv")
+#### combine case and control data #### 
+cases_final <- read_csv("D:/CCHCS_premium/st/indirects/spatial/cases3daybuilding-2person-may-032326.csv")
+tests_final <- read_csv("D:/CCHCS_premium/st/indirects/spatial/controls3daybuilding-2person-may-032326.csv")
 total <- rbind(cases_final %>% mutate(case=1) %>% rename("test.Day"="inf.Day"), 
                tests_final %>% select(!c(ReceivedDate)) %>% mutate(case=0))
 total
@@ -141,4 +141,4 @@ total_vacc_security_demo_risk <- total_vacc_security_demo_risk %>% ungroup() %>%
   mutate(time_since_vacc.roommate.scale = (scale(time_since_vacc.roommate, T, T)%>%as.vector())*2,
          time_since_inf.roommate.scale = (scale(time_since_inf.roommate, T, T)%>%as.vector())*2)
 
-write_csv(total_vacc_security_demo_risk, "D:/CCHCS_premium/st/indirects/spatial/case_control_6-9daybuilding_may-032326.csv")
+write_csv(total_vacc_security_demo_risk, "D:/CCHCS_premium/st/indirects/spatial/case_control_3daybuilding_may-092226.csv")

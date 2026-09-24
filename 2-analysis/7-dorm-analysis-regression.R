@@ -1,14 +1,9 @@
 # Sophia Tan 3/4/24
 # Main regression results
 
-library(tidyverse)
-library(readr)
-library(lubridate)
-library(survival)
-library(lmtest)
-library(sandwich)
+source(here::here("0-config.R"))
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-033026.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-092226.csv")
 
 data <- data %>% mutate(InstitutionBuildingID=paste0(Institution, "+", BuildingId))
 
@@ -167,6 +162,7 @@ uncond_results <- rbind(uncondmo1_nose%>%mutate(analysis="1 month")%>%filter(!gr
 uncond_results %>% write_csv(here::here("results/may/dorm/main_casecontrol_unconditional_norobust.csv"))
 
 
+# continuous exposure
 # conditional logistic regression models
 model <- clogit(case ~ recent_1mo_vacc + prop_prior_inf + mean_time_month + 
                   n + inc_late + 

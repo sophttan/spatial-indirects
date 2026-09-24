@@ -7,13 +7,13 @@
 source(here::here("0-config.R"))
 
 ## load data
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_3-6daydorm_may-032326.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/case_control_3daydorm_may-092226.csv")
 
 # # fill in days for roommate definitions
 # # in the main analysis, we require that cases and controls co-reside with one person for the entire preceding period 3-6 days prior to test collection
 # # we conduct sensitivity analyses with 3 day, 0-6 days, and 6-9 days windows
 min_days <- 3
-max_days <- 6
+max_days <- 3
 num_days <- max_days-min_days+1
 
 ## expand data so there is 1 row for each day included the analysis (covariates are averaged across all days included in the preceding period)
@@ -321,11 +321,11 @@ duplicate_controls <- match %>% group_by(key, subclass) %>%
   filter(length(unique(RoomId))!=n()) 
 duplicate_controls
 
-if(duplicate_controls %>% is.null()) {
+if(duplicate_controls %>% nrow()==0) {
   matched_keys <- match %>%
-    group_by(key, subclass, duplicate) %>% 
+    group_by(key, subclass) %>% 
     group_keys() %>% mutate(group = 1:n())
-  full_match <- full_match %>% left_join(matched_keys) %>% mutate(id=1:n())
+  full_match <- match %>% left_join(matched_keys) %>% mutate(id=1:n())
 } else {
   unmatched <- data %>% 
     left_join(match %>% select(key, ResidentId, test.Day) %>% mutate(matched=1)) %>% 
@@ -430,5 +430,5 @@ full_match %>% select(group, case, test.Day, Institution, BuildingId, n, has.pri
 
 # change file path based on matching specifications
 # primary analysis saves as matched_building_3_7days-12matching-[date].csv
-full_match %>% select(!c(n, Day, Night)) %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daydorm_may_30window.csv")
+full_match %>% select(!c(n, Day, Night)) %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3daydorm_may_092226.csv")
 
