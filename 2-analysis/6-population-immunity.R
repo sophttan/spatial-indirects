@@ -4,7 +4,7 @@
 
 source(here::here("0-config.R"))
   
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3daydorm_may_092226.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daydorm_may_nowindow_092226.csv")
 
 housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-032926.csv")
 
@@ -15,9 +15,9 @@ housing <- housing %>% rename("Roommate"="ResidentId.roommate",
                               "Institution"="Institution.roommate",
                               "BuildingId"="BuildingId.roommate")
 
-data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-3, max_Day=test.Day-3) %>% 
+data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-6, max_Day=test.Day-3) %>% 
   rowwise() %>%
-  slice(rep(1, 1)) %>%
+  slice(rep(1, 4)) %>%
   group_by(row_label) %>%
   mutate(exp_date = seq(min_Day[1], max_Day[1], by = "days")) %>%
   ungroup() %>%
@@ -98,7 +98,7 @@ data <- data %>% group_by(ResidentId, test.Day) %>%
   summarise_all(first)
 data <- data %>% ungroup()
 
-data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_3daydorm_may-092226.csv")
+data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may_nowindow-092226.csv")
 
 
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daybuilding_may_window.csv")
