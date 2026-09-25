@@ -38,7 +38,7 @@ building_security <- housing_relevant_security %>% group_by(Institution, Buildin
   filter(!level%>%is.na()) %>%
   group_by(Institution, BuildingId, Day) %>% arrange(desc(n)) %>% summarise(building_level=first(level), n=sum(n))
 
-building_security %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/building-security-may-032326.csv")
+building_security %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/building-security-may-092426.csv")
 
 housing_relevant_security <- housing_relevant_security %>% select(!c(Starting, Ending))
 gc()
