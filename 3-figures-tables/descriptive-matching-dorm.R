@@ -15,7 +15,7 @@ require(RColorBrewer)
 #   left_join(building_recent_inf, by=c("Institution","BuildingId","test.Day"="Day"))
 
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_dorm_may-033026.csv") #%>% 
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daydorm_may_7day_092226.csv") #%>% 
 # left_join(building_recent_inf, by=c("Institution","BuildingId","test.Day"="Day"))
 data <- data %>% mutate(mean_time=if_else(prop_prior_inf==0, NA, mean_time))
 # summarise difference between cases and controls on covariates that were matched on
@@ -187,3 +187,4 @@ total <- case_control|dorm
 total
 
 ggsave(here::here("figures/match_dorm_may.jpg"), height=6, width=8.5, dpi=300)
+
