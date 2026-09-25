@@ -1,0 +1,11 @@
+ ,"Dorm vaccine coverage within last 1 month
+Odds ratio (OR) (95% CI)",Dorm vaccine coverage within last 3 months,Dorm vaccine coverage within last 6 months
+Vaccine coverage 25-50%,"0.748 (0.616, 0.908)","0.837 (0.681, 1.03)","0.916 (0.684, 1.23)"
+Vaccine coverage 50-75%,"0.777 (0.608, 0.992)","0.665 (0.527, 0.838)","0.802 (0.598, 1.08)"
+Vaccine coverage 75+%,"0.603 (0.428, 0.852)","0.606 (0.476, 0.771)","0.706 (0.524, 0.951)"
+Cumulative prior SARS-CoV-2 infection in dorm (proportion),"0.504 (0.275, 0.924)","0.486 (0.265, 0.893)","0.492 (0.268, 0.902)"
+Mean time since last SARS-CoV-2 infection in dorm (months),"0.999 (0.995, 1)","0.999 (0.995, 1)","0.999 (0.995, 1)"
+Dormitory size,"1.01 (0.993, 1.02)","1.01 (0.993, 1.02)","1.01 (0.993, 1.02)"
+Co-residents recently incarcerated (proportion),"1.6 (0.727, 3.5)","1.52 (0.692, 3.33)","1.51 (0.688, 3.31)"
+Age of case or control,"1.01 (1, 1.01)","1.01 (1, 1.01)","1.01 (1, 1.01)"
+Severe COVID-19 risk score of case or control,"1.03 (1, 1.06)","1.03 (1, 1.06)","1.03 (1, 1.06)"
