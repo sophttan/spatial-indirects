@@ -171,7 +171,7 @@ data <- data %>% group_by(key) %>% mutate(num_key=n())
 cases <- NULL
 controls <- NULL
 # iterate to conduct distance based matching for each exact strata
-for (i in keep$key) {
+for (i in keep$key[keep$key!=504]) {
   gc()
   for_matching_inst <- data %>% filter(key==i) %>% ungroup()
   for_matching_inst <- for_matching_inst %>% arrange(desc(case))
@@ -194,6 +194,53 @@ for (i in keep$key) {
 
 cases
 controls
+
+
+# just testing edge case 504
+for_matching_inst <- data%>%filter(key==504) %>%ungroup()%>% arrange(desc(case))
+tbl <- for_matching_inst%>% mutate(label=1:n()) %>% select(label, case, BuildingId, n_mean, test.Day, time_since_vacc, time_since_inf, time_since_vacc.roommate, time_since_inf.roommate, prop_prior_inf, mean_time, prop_recent_inc) 
+cases_total <- tbl$case%>%sum()
+total<-nrow(tbl)
+
+tbl <- cross_join(tbl[1:cases_total,], tbl[(cases_total+1):total,]) %>% 
+  mutate(roommates = BuildingId.x==BuildingId.y, # T if residents are roommates
+         eligible=abs(test.Day.x-test.Day.y)%>%as.numeric(), # absolute number of days between test collection
+         building_size = abs(n_mean.x-n_mean.y)/((n_mean.x+n_mean.y)/2),
+         time_vacc = abs(time_since_vacc.x-time_since_vacc.y),
+         time_inf = abs(time_since_inf.x-time_since_inf.y),
+         time_vacc.roommate = abs(time_since_vacc.roommate.x-time_since_vacc.roommate.y),
+         time_inf.roommate = abs(time_since_inf.roommate.x-time_since_inf.roommate.y), 
+         abs_prior_inf = abs(prop_prior_inf.x-prop_prior_inf.y),
+         rel_prior_inf = abs_prior_inf/((prop_prior_inf.x+prop_prior_inf.y)/2),
+         mean_time = abs(mean_time.x-mean_time.y),
+         recent_inc=abs(prop_recent_inc.x-prop_recent_inc.y))
+
+# create test day eligibility matrix
+tbl <- tbl %>%
+  mutate(eligible=if_else(eligible>2, Inf, eligible),
+         roommates=if_else(roommates==T, Inf, roommates),
+         building_size=if_else(building_size>0.2,Inf,building_size),
+         time_inf=if_else(time_inf>91,Inf,time_inf),
+         time_inf.roommate=if_else(time_inf.roommate>91,Inf,time_inf.roommate),
+         time_vacc=if_else(time_vacc>91,Inf,time_vacc),
+         time_vacc.roommate=if_else(time_vacc.roommate>91,Inf,time_vacc.roommate),
+         mean_time=if_else(mean_time>182,Inf,mean_time),
+         recent_inc=if_else(recent_inc>0.2,Inf,recent_inc),
+         abs_prior_inf=if_else(abs_prior_inf>0.05,Inf,abs_prior_inf))
+
+tbl<-tbl%>%select(label.x, label.y, 25:35)%>%select(!rel_prior_inf)
+
+# check if there are any valid matches (any distance that is not Inf) and skip to next strata if no possible matches
+check_matches <- tbl%>%mutate(noteligible = rowSums(across(3:12, is.infinite)))
+num_valid_matches <- check_matches%>%group_by(label.x)%>%summarise(match=sum(noteligible==0))
+num_valid_matches_controls <- check_matches%>%group_by(label.y)%>%summarise(match=sum(noteligible==0))
+
+for_matching_inst <- for_matching_inst %>% mutate(num_matches=c(num_valid_matches$match, num_valid_matches_controls$match))
+cases<-NULL
+controls<-NULL
+cases <- cases %>% rbind(for_matching_inst %>% filter(case==1))
+controls <- controls %>% rbind(for_matching_inst %>% filter(case==0))
+
 
 # add key grouping if less restrictive
 groups_cases <- cases %>% group_by(Institution, BuildingId, key) %>% filter(n()>1) %>% group_keys()
@@ -427,5 +474,5 @@ full_match %>% select(group, case, test.Day, Institution, BuildingId, n_mean, ha
 
 # change file path based on matching specifications
 # primary analysis saves as matched_building_3_7days-12matching-[date].csv
-full_match %>% select(!c(n, Day, Night)) %>% as.data.frame() %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daybuilding_may_window.csv")
+full_match %>% select(!c(n, Day, Night)) %>% as.data.frame() %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daybuilding_may_092526.csv")
 

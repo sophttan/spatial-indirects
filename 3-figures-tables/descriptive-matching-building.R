@@ -11,7 +11,7 @@ library(patchwork)
 #   left_join(building_recent_inf, by=c("Institution","BuildingId","test.Day"="Day"))
 
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-033026.csv") #%>% 
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-092526.csv") #%>% 
 # left_join(building_recent_inf, by=c("Institution","BuildingId","test.Day"="Day"))
 data <- data %>% mutate(mean_time=if_else(prop_prior_inf==0, NA, mean_time))
 # summarise difference between cases and controls on covariates that were matched on

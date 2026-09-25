@@ -141,7 +141,7 @@ rownames(mo6)<-NULL
 cond_results <- rbind(mo1%>%mutate(analysis="1 month"), 
                       mo3%>%mutate(analysis="3 month"), 
                       mo6%>%mutate(analysis="6 month"))
-cond_results %>% write_csv(here::here("results/may/building/nowindow_casecontrol_conditional.csv"))
+cond_results %>% write_csv(here::here("results/may/building/main_casecontrol_conditional.csv"))
 
 rownames(uncondmo1)<-NULL
 rownames(uncondmo3)<-NULL

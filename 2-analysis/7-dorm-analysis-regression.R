@@ -3,7 +3,7 @@
 
 source(here::here("0-config.R"))
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may_nowindow-092226.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-092226.csv")
 
 data <- data %>% mutate(InstitutionBuildingID=paste0(Institution, "+", BuildingId))
 

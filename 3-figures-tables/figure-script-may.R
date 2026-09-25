@@ -9,7 +9,7 @@ require(cowplot)
 require(ggh4x)
 require(RColorBrewer)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-033026.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-092526.csv")
 
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-092226.csv")
 

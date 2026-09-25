@@ -93,7 +93,7 @@ build_test_summary6 <- data %>% group_by(ResidentId, test.Day) %>% #filter(curre
 
 
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-033026.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-092226.csv")
 data
 data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-90, max_Day=test.Day-1) %>% 
   rowwise() %>%
@@ -105,19 +105,19 @@ data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-90, max_Day=test.Day-1
 data <- data %>% 
   left_join(housing_test_dorm %>% select(Institution, BuildingId, RoomId, Day, has_test, current.inf), by=c("Institution", "BuildingId", "RoomId", "exp_date"="Day"))
 
-room_test_summary1 <- data %>% group_by(ResidentId, test.Day) %>% #filter(current.inf==0) %>%
+room_test_summary1 <- data %>% group_by(ResidentId, test.Day) %>% filter(current.inf==0) %>%
   mutate(has_test=mean(has_test,na.rm=T))%>%
          #current_inf=mean(current.inf,na.rm=T)) %>% 
   summarise_all(first) %>%
   group_by(case, recent_1mo_vacc_cut) %>% summarise(mean(has_test))
 
-room_test_summary3 <- data %>% group_by(ResidentId, test.Day) %>% #filter(current.inf==0) %>%
+room_test_summary3 <- data %>% group_by(ResidentId, test.Day) %>% filter(current.inf==0) %>%
   mutate(has_test=mean(has_test,na.rm=T))%>%
   #current_inf=mean(current.inf,na.rm=T)) %>% 
   summarise_all(first) %>%
   group_by(case, recent_3mo_vacc_cut) %>% summarise(mean(has_test))
 
-room_test_summary6 <- data %>% group_by(ResidentId, test.Day) %>% #filter(current.inf==0) %>%
+room_test_summary6 <- data %>% group_by(ResidentId, test.Day) %>% filter(current.inf==0) %>%
   mutate(has_test=mean(has_test,na.rm=T))%>%
   #current_inf=mean(current.inf,na.rm=T)) %>% 
   summarise_all(first) %>%

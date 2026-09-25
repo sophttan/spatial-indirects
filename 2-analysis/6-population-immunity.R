@@ -101,7 +101,7 @@ data <- data %>% ungroup()
 data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may_nowindow-092226.csv")
 
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daybuilding_may_window.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daybuilding_may_092526.csv")
 housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-032926.csv")
 
 housing <- housing %>% rename_with(function(x){paste0(x,".coresident")})
@@ -119,29 +119,29 @@ data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-6, max_Day=test.Day-3)
   ungroup() %>%
   select(-row_label) 
 
-# housing <- housing %>% mutate(min_flu=case_when(Day<"2021-03-01"~"2019-08-01",
-#                                                 Day<"2022-03-01"~"2020-08-01",
-#                                                 Day<"2023-03-01"~"2021-08-01",
-#                                                 T~"2022-08-01"),
-#                               max_flu=case_when(Day<"2021-03-01"~"2020-04-30",
-#                                                 Day<"2022-03-01"~"2021-04-30",
-#                                                 Day<"2023-03-01"~"2022-04-30",
-#                                                 T~"2023-04-30"))
-# 
-# vacc <-  read_delim("D:/CCHCS_premium/CDCR Data/May 26 2023 Data/Immunization_20230526.csv", delim=";")
-# vacc$Vaccine%>%unique()
-# 
-# vacc_influenza <- vacc %>% filter(grepl("influenza", Vaccine))
-# vacc_influenza <- vacc_influenza %>% filter(Result=="Received")
-# vacc_influenza %>% filter(Date>="2020-01-01") %>% ggplot(aes(Date)) + geom_histogram(aes(y=..density..))
-# 
-# vacc_influenza_period <- vacc_influenza %>% filter(Date >= "2019-01-01") %>% rename(flu.date=Date) %>% select(ResidentId, flu.date)
+housing <- housing %>% mutate(min_flu=case_when(Day<"2021-03-01"~"2019-08-01",
+                                                Day<"2022-03-01"~"2020-08-01",
+                                                Day<"2023-03-01"~"2021-08-01",
+                                                T~"2022-08-01"),
+                              max_flu=case_when(Day<"2021-03-01"~"2020-04-30",
+                                                Day<"2022-03-01"~"2021-04-30",
+                                                Day<"2023-03-01"~"2022-04-30",
+                                                T~"2023-04-30"))
+
+vacc <-  read_delim("D:/CCHCS_premium/CDCR Data/May 26 2023 Data/Immunization_20230526.csv", delim=";")
+vacc$Vaccine%>%unique()
+
+vacc_influenza <- vacc %>% filter(grepl("influenza", Vaccine))
+vacc_influenza <- vacc_influenza %>% filter(Result=="Received")
+vacc_influenza %>% filter(Date>="2020-01-01") %>% ggplot(aes(Date)) + geom_histogram(aes(y=..density..))
+
+vacc_influenza_period <- vacc_influenza %>% filter(Date >= "2019-01-01") %>% rename(flu.date=Date) %>% select(ResidentId, flu.date)
 
 data <- data %>% left_join(housing, by=c("Institution", "BuildingId", "exp_date"="Day"), suffix = c("",".coresident")) 
 data <- data %>% filter(Coresident!=ResidentId&Coresident!=Roommate)
-# data <- data %>% left_join(vacc_influenza_period, by=c("Coresident"="ResidentId")) %>% group_by(ResidentId, test.Day, exp_date, Coresident) 
-# data <- data %>% mutate(last.season.flu=any(flu.date>=min_flu&flu.date<=max_flu))
-# data <- data %>% distinct(ResidentId, test.Day, Coresident, exp_date, .keep_all = T)
+data <- data %>% left_join(vacc_influenza_period, by=c("Coresident"="ResidentId")) %>% group_by(ResidentId, test.Day, exp_date, Coresident)
+data <- data %>% mutate(last.season.flu=any(flu.date>=min_flu&flu.date<=max_flu))
+data <- data %>% distinct(ResidentId, test.Day, Coresident, exp_date, .keep_all = T)
 
 data <- data %>% group_by(ResidentId, test.Day, exp_date) %>% filter(Coresident!=ResidentId&Coresident!=Roommate)
 data <- data %>%
@@ -162,7 +162,7 @@ data <- data %>%
          recent_1yr_vacc=sum(time_since_vacc.coresident<=365,na.rm=T)/n,
          mean_time_vacc=mean(time_since_vacc.coresident,na.rm=T),
          # any_flu=sum(!flu.date.effective.coresident%>%is.na())/n,
-         # last_season_flu=sum(last.season.flu,na.rm=T)/n,
+         last_season_flu=sum(last.season.flu,na.rm=T)/n,
          # recentflu_1mo_vacc=sum(time_since_flu.coresident<=30,na.rm=T)/n,
          # recentflu_3mo_vacc=sum(time_since_flu.coresident<=91,na.rm=T)/n,
          # recentflu_6mo_vacc=sum(time_since_flu.coresident<=182,na.rm=T)/n,
@@ -184,7 +184,7 @@ data <- data %>%
 data <- data %>% group_by(ResidentId, test.Day) %>% 
   mutate_at(c("prop_bivalent_vacc","prop_ba12_inf","any_vacc", "boosted", "recent_1mo_vacc", "recent_2mo_vacc", "recent_3mo_vacc", "recent_4mo_vacc", "recent_5mo_vacc", "recent_6mo_vacc", "recent_1yr_vacc", "mean_time_vacc", 
               #"any_flu",
-              # "last_season_flu", 
+              "last_season_flu", 
               # "recentflu_1mo_vacc", "recentflu_3mo_vacc", "recentflu_6mo_vacc", "recentflu_1yr_vacc", "mean_time_flu", 
               "prop_prior_inf", "recent_1mo_inf", "recent_3mo_inf", "recent_6mo_inf", "recent_1yr_inf", "mean_time_inf",
               "prop_prior_infvacc", "mean_time_infvacc", "recent_1mo_infvacc", "recent_3mo_infvacc", "recent_6mo_infvacc", "recent_1yr_infvacc"),mean,na.rm=T)%>%
@@ -194,7 +194,7 @@ gc()
 
 # data <- data %>% left_join(data_res_summary)
 
-data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may_30window-033026.csv")
+data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-092526.csv")
 
 
 data <- data %>% left_join(housing %>% select(!n), by=c("Institution", "BuildingId"))

@@ -1,7 +1,7 @@
 # Sophia Tan 3/4/24
 # Evaluate plausibility of mechanism of indirect protection
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-033026.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-092226.csv")
 data_subset_1mo <- data %>% group_by(group) %>% arrange(group, desc(case)) %>% filter(case==1|recent_1mo_vacc[1]!=recent_1mo_vacc) %>% filter(n()>1)
 data_subset_1mo <- data_subset_1mo %>% group_by(group) %>% mutate(weights=if_else(case==1|n()==2, 1, 0.5))
 data_subset_3mo <- data %>% group_by(group) %>% arrange(group, desc(case)) %>% filter(case==1|recent_3mo_vacc[1]!=recent_3mo_vacc) %>% filter(n()>1)
@@ -152,7 +152,7 @@ data_multiple_controls %>% group_by(case) %>%
   summarise(mean=sum(weights*prop_prior_inf)/sum(weights), sd=sqrt(wtd.var(prop_prior_inf, weights)))
 
 data_multiple_controls %>% group_by(case) %>% 
-  summarise(mean=sum(weights*prop_recent_inc)/sum(weights), sd=sqrt(wtd.var(prop_recent_inc, weights)))
+  summarise(mean=sum(weights*inc_late)/sum(weights), sd=sqrt(wtd.var(inc_late, weights)))
 
 data_multiple_controls %>% group_by(case) %>% 
   summarise(mean=sum(weights*n)/sum(weights), sd=sqrt(wtd.var(n, weights)))

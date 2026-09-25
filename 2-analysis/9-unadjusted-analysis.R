@@ -8,7 +8,7 @@ library(survival)
 library(lmtest)
 library(sandwich)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-033026.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-092226.csv")
 
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-033026.csv")
 
@@ -61,13 +61,13 @@ clogit(case ~ recent_1mo_vacc_cut_fix + strata(group), data=data) %>% format_res
 clogit(case ~ recent_1mo_vacc_cut_fix + strata(group), data=data_subset_1mo) %>% format_results()
 
 data %>% group_by(group) %>% 
-  select(group, case, recent_1mo_vacc_cut_fix) %>% 
-  pivot_wider(id_cols = "group", names_from = "case", values_from = "recent_1mo_vacc_cut_fix") %>% unnest() %>%
+  select(group, case, recent_1mo_vacc_cut) %>% 
+  pivot_wider(id_cols = "group", names_from = "case", values_from = "recent_1mo_vacc_cut") %>% unnest() %>%
   pivot_wider(id_cols = `0`, names_from = `1`, values_from = group, values_fn = length, names_sort = T) %>% arrange(`0`)
 
 data %>% group_by(group) %>%
-  select(group, case, recent_3mo_vacc_cut_fix) %>% 
-  pivot_wider(id_cols = "group", names_from = "case", values_from = "recent_3mo_vacc_cut_fix") %>% unnest() %>%
+  select(group, case, recent_3mo_vacc_cut) %>% 
+  pivot_wider(id_cols = "group", names_from = "case", values_from = "recent_3mo_vacc_cut") %>% unnest() %>%
   pivot_wider(id_cols = `0`, names_from = `1`, values_from = group, values_fn = length, names_sort = T) %>% arrange(`0`)
 
 data %>% group_by(group) %>% 
