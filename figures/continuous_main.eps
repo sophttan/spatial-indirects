@@ -54,48 +54,11 @@
            >>
          ] setcolorspace } bind def
 /srgb { setcolor } bind def
-% begin encoding
-/WinAnsiEncoding [
- /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
- /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
- /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
- /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef /.notdef
- /space /exclam /quotedbl /numbersign /dollar /percent /ampersand /quoteright
- /parenleft /parenright /asterisk /plus /comma /minus /period /slash
- /zero /one /two /three /four /five /six /seven
- /eight /nine /colon /semicolon /less /equal /greater /question
- /at /A /B /C /D /E /F /G
- /H /I /J /K /L /M /N /O
- /P /Q /R /S /T /U /V /W
- /X /Y /Z /bracketleft /backslash /bracketright /asciicircum /underscore
- /grave /a /b /c /d /e /f /g
- /h /i /j /k /l /m /n /o
- /p /q /r /s /t /u /v /w
- /x /y /z /braceleft /bar /braceright /asciitilde /.notdef
- /Euro /.notdef /quotesinglbase /florin /quotedblbase /ellipsis /dagger /daggerdbl
- /circumflex /perthousand /Scaron /guilsinglleft /OE /.notdef /Zcaron /.notdef
- /.notdef /quoteleft /quoteright /quotedblleft /quotedblright /bullet /endash /emdash
- /tilde /trademark /scaron /guilsinglright /oe /.notdef /zcaron /Ydieresis
- /space /exclamdown /cent /sterling /currency /yen /brokenbar /section
- /dieresis /copyright /ordfeminine /guillemotleft /logicalnot /hyphen /registered /macron
- /degree /plusminus /twosuperior /threesuperior /acute /mu /paragraph /periodcentered
- /cedilla /onesuperior /ordmasculine /guillemotright /onequarter /onehalf /threequarters /questiondown
- /Agrave /Aacute /Acircumflex /Atilde /Adieresis /Aring /AE /Ccedilla
- /Egrave /Eacute /Ecircumflex /Edieresis /Igrave /Iacute /Icircumflex /Idieresis
- /Eth /Ntilde /Ograve /Oacute /Ocircumflex /Otilde /Odieresis /multiply
- /Oslash /Ugrave /Uacute /Ucircumflex /Udieresis /Yacute /Thorn /germandbls
- /agrave /aacute /acircumflex /atilde /adieresis /aring /ae /ccedilla
- /egrave /eacute /ecircumflex /edieresis /igrave /iacute /icircumflex /idieresis
- /eth /ntilde /ograve /oacute /ocircumflex /otilde /odieresis /divide
- /oslash /ugrave /uacute /ucircumflex /udieresis /yacute /thorn /ydieresis
-]
- def
-% end encoding
 %%IncludeResource: font Helvetica
 /Helvetica findfont
 dup length dict begin
   {1 index /FID ne {def} {pop pop} ifelse} forall
-  /Encoding WinAnsiEncoding def
+  /Encoding ISOLatin1Encoding def
   currentdict
   end
 /Font1 exch definefont pop
@@ -103,7 +66,7 @@ dup length dict begin
 /Helvetica-Bold findfont
 dup length dict begin
   {1 index /FID ne {def} {pop pop} ifelse} forall
-  /Encoding WinAnsiEncoding def
+  /Encoding ISOLatin1Encoding def
   currentdict
   end
 /Font2 exch definefont pop
@@ -111,7 +74,7 @@ dup length dict begin
 /Helvetica-Oblique findfont
 dup length dict begin
   {1 index /FID ne {def} {pop pop} ifelse} forall
-  /Encoding WinAnsiEncoding def
+  /Encoding ISOLatin1Encoding def
   currentdict
   end
 /Font3 exch definefont pop
@@ -119,7 +82,7 @@ dup length dict begin
 /Helvetica-BoldOblique findfont
 dup length dict begin
   {1 index /FID ne {def} {pop pop} ifelse} forall
-  /Encoding WinAnsiEncoding def
+  /Encoding ISOLatin1Encoding def
   currentdict
   end
 /Font4 exch definefont pop
@@ -147,6 +110,7 @@ bp
 10.00 setmiterlimit
 0.00 0.00 453.54 226.77 r p3
 0.00 0.00 453.54 226.77 cl
+0.00 0.00 453.54 226.77 cl
 29.95 68.19 448.06 221.29 cl
 1 1 1 srgb
 0.53 setlinewidth
@@ -155,37 +119,37 @@ bp
 1 setlinejoin
 10.00 setmiterlimit
 np
-29.95 104.11 m
+29.95 95.95 m
 418.11 0 l
 o
 np
-29.95 142.74 m
+29.95 137.56 m
 418.11 0 l
 o
 np
-29.95 181.37 m
+29.95 179.17 m
 418.11 0 l
 o
 np
-29.95 220.00 m
+29.95 220.78 m
 418.11 0 l
 o
 1.07 setlinewidth
 [] 0 setdash
 np
-29.95 84.79 m
+29.95 75.15 m
 418.11 0 l
 o
 np
-29.95 123.42 m
+29.95 116.76 m
 418.11 0 l
 o
 np
-29.95 162.06 m
+29.95 158.36 m
 418.11 0 l
 o
 np
-29.95 200.69 m
+29.95 199.97 m
 418.11 0 l
 o
 np
@@ -205,46 +169,46 @@ o
 0.71 setlinewidth
 [] 0 setdash
 1 setlinecap
-101.81 158.00 1.95 c p3
+101.81 148.15 1.95 c p3
 /bg { 0.8510 0.3725 0.0078 srgb } def
 0.8510 0.3725 0.0078 srgb
-114.88 183.50 1.95 c p3
+114.88 182.94 1.95 c p3
 /bg { 0.1059 0.6196 0.4667 srgb } def
 0.1059 0.6196 0.4667 srgb
-232.47 148.88 1.95 c p3
+232.47 143.37 1.95 c p3
 /bg { 0.8510 0.3725 0.0078 srgb } def
 0.8510 0.3725 0.0078 srgb
-245.54 166.93 1.95 c p3
+245.54 171.19 1.95 c p3
 /bg { 0.1059 0.6196 0.4667 srgb } def
 0.1059 0.6196 0.4667 srgb
-363.13 129.53 1.95 c p3
+363.13 127.19 1.95 c p3
 /bg { 0.8510 0.3725 0.0078 srgb } def
 0.8510 0.3725 0.0078 srgb
-376.20 174.65 1.95 c p3
+376.20 173.98 1.95 c p3
 0.1059 0.6196 0.4667 srgb
 1.07 setlinewidth
 [] 0 setdash
 0 setlinecap
 np
-95.93 120.41 m
+95.93 105.47 m
 11.76 0 l
 o
 np
-101.81 120.41 m
-0 63.30 l
+101.81 105.47 m
+0 71.98 l
 o
 np
-95.93 183.71 m
+95.93 177.45 m
 11.76 0 l
 o
 0.8510 0.3725 0.0078 srgb
 np
-109.00 114.64 m
+109.00 115.38 m
 11.76 0 l
 o
 np
-114.88 114.64 m
-0 99.69 l
+114.88 115.38 m
+0 98.95 l
 o
 np
 109.00 214.33 m
@@ -252,61 +216,61 @@ np
 o
 0.1059 0.6196 0.4667 srgb
 np
-226.59 117.93 m
+226.59 110.17 m
 11.76 0 l
 o
 np
-232.47 117.93 m
-0 54.01 l
+232.47 110.17 m
+0 58.01 l
 o
 np
-226.59 171.94 m
+226.59 168.18 m
 11.76 0 l
 o
 0.8510 0.3725 0.0078 srgb
 np
-239.66 75.15 m
+239.66 90.73 m
 11.76 0 l
 o
 np
-245.54 75.15 m
-0 132.25 l
+245.54 90.73 m
+0 118.00 l
 o
 np
-239.66 207.40 m
+239.66 208.73 m
 11.76 0 l
 o
 0.1059 0.6196 0.4667 srgb
 np
-357.25 90.86 m
+357.25 87.38 m
 11.76 0 l
 o
 np
-363.13 90.86 m
-0 67.27 l
+363.13 87.38 m
+0 69.34 l
 o
 np
-357.25 158.13 m
+357.25 156.72 m
 11.76 0 l
 o
 0.8510 0.3725 0.0078 srgb
 np
-370.32 95.53 m
+370.32 99.63 m
 11.76 0 l
 o
 np
-376.20 95.53 m
-0 114.71 l
+376.20 99.63 m
+0 109.75 l
 o
 np
-370.32 210.24 m
+370.32 209.38 m
 11.76 0 l
 o
 0 0 0 srgb
 1.07 setlinewidth
 [ 4.27 4.27] 0 setdash
 np
-29.95 84.79 m
+29.95 75.15 m
 418.11 0 l
 o
 1.07 setlinewidth
@@ -326,12 +290,13 @@ o
 0.00 0.00 453.54 226.77 cl
 0.00 0.00 453.54 226.77 cl
 0.00 0.00 453.54 226.77 cl
+0.00 0.00 453.54 226.77 cl
 /Font1 findfont 8 s
 0.3020 0.3020 0.3020 srgb
-25.02 81.27 (0) 1 0 t
-25.02 119.90 (25) 1 0 t
-25.02 158.54 (50) 1 0 t
-25.02 197.17 (75) 1 0 t
+25.02 71.63 (0) 1 0 t
+25.02 113.24 (25) 1 0 t
+25.02 154.84 (50) 1 0 t
+25.02 196.45 (75) 1 0 t
 0.00 0.00 453.54 226.77 cl
 0.00 0.00 453.54 226.77 cl
 0.2000 0.2000 0.2000 srgb
@@ -341,19 +306,19 @@ o
 1 setlinejoin
 10.00 setmiterlimit
 np
-27.21 84.79 m
+27.21 75.15 m
 2.74 0 l
 o
 np
-27.21 123.42 m
+27.21 116.76 m
 2.74 0 l
 o
 np
-27.21 162.06 m
+27.21 158.36 m
 2.74 0 l
 o
 np
-27.21 200.69 m
+27.21 199.97 m
 2.74 0 l
 o
 0.00 0.00 453.54 226.77 cl
@@ -428,8 +393,6 @@ o
 134.27 15.20 (Spatial scale) 0 0 t
 0.00 0.00 453.54 226.77 cl
 0.00 0.00 453.54 226.77 cl
-0.00 0.00 453.54 226.77 cl
-0.00 0.00 453.54 226.77 cl
 /bg { 0.1059 0.6196 0.4667 srgb } def
 0.1059 0.6196 0.4667 srgb
 0.71 setlinewidth
@@ -438,20 +401,13 @@ o
 1 setlinejoin
 10.00 setmiterlimit
 213.39 19.60 1.95 c p3
-0.00 0.00 453.54 226.77 cl
-0.00 0.00 453.54 226.77 cl
-0.1059 0.6196 0.4667 srgb
 1.07 setlinewidth
 [] 0 setdash
 0 setlinecap
-1 setlinejoin
-10.00 setmiterlimit
 np
 206.48 19.60 m
 13.82 0 l
 o
-0.00 0.00 453.54 226.77 cl
-0.00 0.00 453.54 226.77 cl
 0.00 0.00 453.54 226.77 cl
 0.00 0.00 453.54 226.77 cl
 /bg { 0.8510 0.3725 0.0078 srgb } def
@@ -462,14 +418,9 @@ o
 1 setlinejoin
 10.00 setmiterlimit
 297.63 19.60 1.95 c p3
-0.00 0.00 453.54 226.77 cl
-0.00 0.00 453.54 226.77 cl
-0.8510 0.3725 0.0078 srgb
 1.07 setlinewidth
 [] 0 setdash
 0 setlinecap
-1 setlinejoin
-10.00 setmiterlimit
 np
 290.71 19.60 m
 13.83 0 l

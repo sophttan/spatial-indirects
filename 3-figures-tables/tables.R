@@ -138,14 +138,14 @@ main%>%filter(grepl("vacc",x))%>%make_tbl(var)%>%
 
 # tables for sensitivity analyses of statistical specification
 main<-read_csv(here::here("results/may/building/main_casecontrol_conditional.csv")) %>% filter(grepl("vacc",x))
-uncond<-read_csv(here::here("results/may/building/mainno")) %>% filter(grepl("vacc",x))
+uncond<-read_csv(here::here("results/may/building/main_unconditional_norobust.csv")) %>% filter(grepl("vacc",x))
 uncond_robust<-read_csv(here::here("results/may/building/main_casecontrol_unconditional.csv")) %>% filter(grepl("vacc",x))
 
-var<-rep(c("Vaccine coverage 25-50%","Vaccine coverage 50-75%","Vaccine coverage 75+%"),3)
+var<-c(rep(c("Vaccine coverage 25-50%","Vaccine coverage 50+%"),2), c("Vaccine coverage 25-50%","Vaccine coverage 50-75%","Vaccine coverage 75+%"))
 main%>%filter(grepl("vacc",x))%>%make_tbl(var)%>%
   cbind(uncond%>%filter(grepl("vacc",x))%>%make_tbl(var)%>%select(!` `),
         uncond_robust%>%filter(grepl("vacc",x))%>%make_tbl(var)%>%select(!` `)) %>%
-  write_csv(here::here("tables/may/dorm/casecontrol_statistical_sensitivity.csv"))
+  write_csv(here::here("tables/may/building/casecontrol_statistical_sensitivity.csv"))
 
 
 # tables for sensitivity analyses of timing of inclusion
