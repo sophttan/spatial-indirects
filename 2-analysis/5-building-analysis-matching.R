@@ -171,7 +171,7 @@ data <- data %>% group_by(key) %>% mutate(num_key=n())
 cases <- NULL
 controls <- NULL
 # iterate to conduct distance based matching for each exact strata
-for (i in keep$key[keep$key!=504]) {
+for (i in keep$key[!keep$key%in%(keep$key[1:4])]) {
   gc()
   for_matching_inst <- data %>% filter(key==i) %>% ungroup()
   for_matching_inst <- for_matching_inst %>% arrange(desc(case))
@@ -197,7 +197,7 @@ controls
 
 
 # just testing edge case 504
-for_matching_inst <- data%>%filter(key==504) %>%ungroup()%>% arrange(desc(case))
+for_matching_inst <- data%>%filter(key==897) %>%ungroup()%>% arrange(desc(case))
 tbl <- for_matching_inst%>% mutate(label=1:n()) %>% select(label, case, BuildingId, n_mean, test.Day, time_since_vacc, time_since_inf, time_since_vacc.roommate, time_since_inf.roommate, prop_prior_inf, mean_time, prop_recent_inc) 
 cases_total <- tbl$case%>%sum()
 total<-nrow(tbl)
@@ -215,6 +215,8 @@ tbl <- cross_join(tbl[1:cases_total,], tbl[(cases_total+1):total,]) %>%
          mean_time = abs(mean_time.x-mean_time.y),
          recent_inc=abs(prop_recent_inc.x-prop_recent_inc.y))
 
+tbl<-tbl%>%select(label.x, label.y, 25:35)%>%select(!rel_prior_inf)
+
 # create test day eligibility matrix
 tbl <- tbl %>%
   mutate(eligible=if_else(eligible>2, Inf, eligible),
@@ -228,7 +230,7 @@ tbl <- tbl %>%
          recent_inc=if_else(recent_inc>0.2,Inf,recent_inc),
          abs_prior_inf=if_else(abs_prior_inf>0.05,Inf,abs_prior_inf))
 
-tbl<-tbl%>%select(label.x, label.y, 25:35)%>%select(!rel_prior_inf)
+# tbl<-tbl%>%select(label.x, label.y, 25:35)%>%select(!rel_prior_inf)
 
 # check if there are any valid matches (any distance that is not Inf) and skip to next strata if no possible matches
 check_matches <- tbl%>%mutate(noteligible = rowSums(across(3:12, is.infinite)))
@@ -467,12 +469,12 @@ full_match %>% group_by(group) %>% arrange(group, desc(case)) %>%
 
 # check that case and controls have test within 2 days and case and controls are not roommates
 full_match %>% group_by(group) %>% arrange(group, desc(case)) %>% filter(n()==3) %>%
-  filter(BuildingId[2]==BuildingId[3])
+  filter(BuildingId[2]==BuildingId[3]&Institution[2]==Institution[3])
 
 full_match %>% select(group, case, test.Day, Institution, BuildingId, n_mean, has.prior.inf, num_dose_adjusted, has.prior.inf.roommate, dose.roommate.adjusted)
 
 
 # change file path based on matching specifications
 # primary analysis saves as matched_building_3_7days-12matching-[date].csv
-full_match %>% select(!c(n, Day, Night)) %>% as.data.frame() %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daybuilding_may_092526.csv")
+full_match %>% select(!c(n, Day, Night)) %>% as.data.frame() %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3daybuilding_may_092826.csv")
 

@@ -8,7 +8,7 @@ library(survival)
 library(lmtest)
 library(sandwich)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-033026.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_3daybuilding_may-100226.csv")
 data <- data %>% mutate(InstitutionBuildingID=paste0(Institution, "+", BuildingId))
 
 data <- data %>% mutate(any_vacc_cut = cut(any_vacc, seq(0,1,.25),right = F, include.lowest = T))
@@ -141,7 +141,7 @@ rownames(mo6)<-NULL
 cond_results <- rbind(mo1%>%mutate(analysis="1 month"), 
                       mo3%>%mutate(analysis="3 month"), 
                       mo6%>%mutate(analysis="6 month"))
-cond_results %>% write_csv(here::here("results/may/building/main_casecontrol_conditional.csv"))
+cond_results %>% write_csv(here::here("results/may/building/3day_casecontrol_conditional.csv"))
 
 rownames(uncondmo1)<-NULL
 rownames(uncondmo3)<-NULL
@@ -209,17 +209,18 @@ cond_results %>% write_csv(here::here("results/may/building/main_casecontrol_con
 
 
 # flu logistic regression models
-model <- clogit(case ~ recent_1mo_vacc_cut_fix + last_season_flu +
+data<-data%>%mutate(flu=last_season_flu*10)
+model <- clogit(case ~ recent_1mo_vacc + flu +
                   prop_prior_inf + mean_time_month + n_mean + 
                   prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
 mo1<-format_results(model)
 
-model <- clogit(case ~ recent_3mo_vacc_cut_fix + last_season_flu + 
+model <- clogit(case ~ recent_3mo_vacc + last_season_flu + 
                   prop_prior_inf + mean_time_month + n_mean + 
                   prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
 mo3<-format_results(model)
 
-model <- clogit(case ~ recent_6mo_vacc_cut + last_season_flu + 
+model <- clogit(case ~ recent_6mo_vacc + last_season_flu + 
                   prop_prior_inf + mean_time_month + n_mean + 
                   prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
 mo6<-format_results(model)

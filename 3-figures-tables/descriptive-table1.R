@@ -50,7 +50,7 @@ data_subset_6mo %>% group_by(group) %>% arrange(group, desc(case)) %>%
   ggplot(aes(variant, diff, group=factor(variant))) + geom_boxplot() + geom_hline(yintercept=0)
 
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-033026.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-092526.csv")
 
 demo <- read_csv("D:/CCHCS_premium/st/leaky/cleaned-data/demographic121523.csv")
 demo
@@ -152,7 +152,7 @@ data_multiple_controls %>% group_by(case) %>%
   summarise(mean=sum(weights*prop_prior_inf)/sum(weights), sd=sqrt(wtd.var(prop_prior_inf, weights)))
 
 data_multiple_controls %>% group_by(case) %>% 
-  summarise(mean=sum(weights*inc_late)/sum(weights), sd=sqrt(wtd.var(inc_late, weights)))
+  summarise(mean=sum(weights*prop_recent_inc)/sum(weights), sd=sqrt(wtd.var(prop_recent_inc, weights)))
 
 data_multiple_controls %>% group_by(case) %>% 
   summarise(mean=sum(weights*n)/sum(weights), sd=sqrt(wtd.var(n, weights)))

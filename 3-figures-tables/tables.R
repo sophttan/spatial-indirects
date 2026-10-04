@@ -162,6 +162,21 @@ main%>%filter(grepl("vacc",x))%>%make_tbl(var)%>%
   write_csv(here::here("tables/may/dorm/casecontrol_timing.csv"))
 
 
+# tables for sensitivity analyses of timing of inclusion
+main<-read_csv(here::here("results/may/building/main_casecontrol_conditional.csv")) %>% filter(grepl("vacc",x))
+day3<-read_csv(here::here("results/may/building/3day_casecontrol_conditional.csv")) %>% filter(grepl("vacc",x))
+day06<-read_csv(here::here("results/may/building/0-6day_casecontrol_conditional.csv")) %>% filter(grepl("vacc",x))
+day69<-read_csv(here::here("results/may/building/6-9day_casecontrol_conditional.csv")) %>% filter(grepl("vacc",x))
+
+var<-c(rep(c("Vaccine coverage 25-50%","Vaccine coverage 50+%"),2), c("Vaccine coverage 25-50%","Vaccine coverage 50-75%","Vaccine coverage 75+%"))
+main%>%filter(grepl("vacc",x))%>%make_tbl(var)%>%
+  cbind(day3%>%filter(grepl("vacc",x))%>%make_tbl(var)%>%select(!` `),
+        day06%>%filter(grepl("vacc",x))%>%make_tbl(var)%>%select(!` `),
+        day69%>%filter(grepl("vacc",x))%>%make_tbl(var)%>%select(!` `)) %>%
+  write_csv(here::here("tables/may/building/casecontrol_timing.csv"))
+
+
+
 # tables for sensitivity analyses of 
 main<-read_csv(here::here("results/may/dorm/main_casecontrol_conditional.csv")) %>% filter(grepl("vacc",x))
 win30<-read_csv(here::here("results/may/dorm/30window_casecontrol_conditional.csv")) %>% filter(grepl("vacc",x))

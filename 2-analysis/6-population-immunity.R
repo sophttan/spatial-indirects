@@ -101,7 +101,7 @@ data <- data %>% ungroup()
 data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may_nowindow-092226.csv")
 
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daybuilding_may_092526.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3daybuilding_may_092826.csv")
 housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-032926.csv")
 
 housing <- housing %>% rename_with(function(x){paste0(x,".coresident")})
@@ -111,9 +111,9 @@ housing <- housing %>% rename("Coresident"="ResidentId.coresident",
                               "Institution"="Institution.coresident",
                               "BuildingId"="BuildingId.coresident")
 
-data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-6, max_Day=test.Day-3) %>% 
+data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-3, max_Day=test.Day-3) %>% 
   rowwise() %>%
-  slice(rep(1, 4)) %>%
+  slice(rep(1, 1)) %>%
   group_by(row_label) %>%
   mutate(exp_date = seq(min_Day[1], max_Day[1], by = "days")) %>%
   ungroup() %>%
@@ -194,7 +194,7 @@ gc()
 
 # data <- data %>% left_join(data_res_summary)
 
-data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-092526.csv")
+data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_3daybuilding_may-100226.csv")
 
 
 data <- data %>% left_join(housing %>% select(!n), by=c("Institution", "BuildingId"))
