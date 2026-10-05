@@ -60,7 +60,7 @@ p1 <- data %>% ggplot(aes(n_mean)) + geom_histogram(aes(), binwidth = 25) +
 p3 <- data %>% ggplot(aes(as.POSIXct(test.Day))) + geom_histogram(aes()) + 
   scale_x_datetime("Date of study inclusion", date_labels = "%b %y", 
                    date_breaks = "2 month", expand = c(0,0)) + #, limits = as.POSIXct(c("2020-12-01", "2022-12-15"))) + 
-  scale_y_continuous("Number of\ncases and controls", expand = c(0,0), limits=c(0,3000)) + 
+  scale_y_continuous("Number of\ncases and controls", expand = c(0,0)) + 
   labs(subtitle="C")+
   theme(legend.position = "none",
         axis.text.x = element_text(angle=90, vjust=1),

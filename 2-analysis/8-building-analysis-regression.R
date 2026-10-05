@@ -8,7 +8,7 @@ library(survival)
 library(lmtest)
 library(sandwich)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may_30window-100426.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-092526.csv")
 data <- data %>% mutate(InstitutionBuildingID=paste0(Institution, "+", BuildingId))
 
 data <- data %>% mutate(any_vacc_cut = cut(any_vacc, seq(0,1,.25),right = F, include.lowest = T))
