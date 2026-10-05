@@ -8,7 +8,7 @@ library(survival)
 library(lmtest)
 library(sandwich)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_3daybuilding_may-100226.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_0-6daybuilding_may-100226.csv")
 data <- data %>% mutate(InstitutionBuildingID=paste0(Institution, "+", BuildingId))
 
 data <- data %>% mutate(any_vacc_cut = cut(any_vacc, seq(0,1,.25),right = F, include.lowest = T))
@@ -141,7 +141,7 @@ rownames(mo6)<-NULL
 cond_results <- rbind(mo1%>%mutate(analysis="1 month"), 
                       mo3%>%mutate(analysis="3 month"), 
                       mo6%>%mutate(analysis="6 month"))
-cond_results %>% write_csv(here::here("results/may/building/3day_casecontrol_conditional.csv"))
+cond_results %>% write_csv(here::here("results/may/building/0-6day_casecontrol_conditional.csv"))
 
 rownames(uncondmo1)<-NULL
 rownames(uncondmo3)<-NULL
