@@ -10,7 +10,7 @@ library(sandwich)
 
 data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-092226.csv")
 
-data2 <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-033026.csv")
+data2 <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-092526.csv")
 
 activity <- read_delim("D:/CCHCS_premium/CDCR Data/May 26 2023 Data/Activity_20230526.csv",delim=";")
 activity_filtered <- activity %>%
