@@ -101,7 +101,7 @@ data <- data %>% ungroup()
 data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may_nowindow-092226.csv")
 
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3daybuilding_may_092826.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daybuilding_may_30window_092526.csv")
 housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-032926.csv")
 
 housing <- housing %>% rename_with(function(x){paste0(x,".coresident")})
@@ -194,7 +194,7 @@ gc()
 
 # data <- data %>% left_join(data_res_summary)
 
-data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_3daybuilding_may-100226.csv")
+data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may_30window-100426.csv")
 
 
 data <- data %>% left_join(housing %>% select(!n), by=c("Institution", "BuildingId"))
