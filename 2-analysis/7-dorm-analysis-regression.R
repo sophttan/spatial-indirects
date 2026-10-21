@@ -230,6 +230,38 @@ cond_results <- rbind(mo1%>%mutate(analysis="1 month"),
 cond_results %>% write_csv(here::here("results/may/dorm/main_casecontrol_conditional_flu.csv"))
 
 
+
+model <- clogit(case ~ recent_1mo_vacc_cut + recentflu_1yr_vacc_no_inclate + 
+                  prop_prior_inf + mean_time_month + 
+                  n + inc_late + 
+                  age + risk + 
+                  strata(group), data=data)
+mo1<-format_results(model)
+
+model <- clogit(case ~ recent_3mo_vacc_cut + recentflu_1yr_vacc_no_inclate  + 
+                  prop_prior_inf + mean_time_month + 
+                  n + inc_late + 
+                  age + risk + 
+                  strata(group), data=data)
+mo3<-format_results(model)
+
+model <- clogit(case ~ recent_6mo_vacc_cut + recentflu_1yr_vacc_no_inclate + 
+                  prop_prior_inf + mean_time_month + 
+                  n + inc_late + 
+                  age + risk + 
+                  strata(group), data=data)
+mo6<-format_results(model)
+
+
+rownames(mo1)<-NULL
+rownames(mo3)<-NULL
+rownames(mo6)<-NULL
+cond_results <- rbind(mo1%>%mutate(analysis="1 month"), 
+                      mo3%>%mutate(analysis="3 month"), 
+                      mo6%>%mutate(analysis="6 month"))
+cond_results %>% write_csv(here::here("results/may/dorm/main_casecontrol_conditional_1yrflu.csv"))
+
+
 # variant era
 model <- clogit(case ~ recent_1mo_vacc + prop_prior_inf + mean_time_month + 
                   n + inc_late + 

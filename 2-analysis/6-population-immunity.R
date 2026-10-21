@@ -4,7 +4,7 @@
 
 source(here::here("0-config.R"))
   
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daydorm_may_nowindow_092226.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daydorm_may_7day_092226.csv")
 
 housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-032926.csv")
 
@@ -50,7 +50,15 @@ data <- data %>% group_by(ResidentId, test.Day, exp_date) %>% filter(ResidentId!
 
 data <- data %>% left_join(vacc_influenza_period, by=c("Roommate"="ResidentId")) %>% group_by(ResidentId, test.Day, exp_date, Roommate)
 data <- data %>% mutate(last.season.flu=any(flu.date>=min_flu&flu.date<=max_flu))
+data <- data %>% mutate(flu.date=if_else(flu.date>exp_date, NA, flu.date)) %>% 
+  distinct(ResidentId, test.Day, exp_date, Roommate, flu.date, .keep_all = T)
+data <- data %>% arrange(desc(flu.date))
 data <- data %>% summarise_all(first)
+
+data <- data %>% mutate(time_since_flu.roommate=difftime(exp_date, flu.date, units="days")%>%as.numeric())
+data <- data %>% left_join(first_inc_new%>%select(ResidentId,first),by=c("Roommate"="ResidentId"))
+data <- data %>% mutate(time_since_incarcerated=difftime(exp_date,first,units="days")%>%as.numeric())
+
 
 data <- data %>%
   # replace_na(list(ActivityMinutes.roommate=0))%>%
@@ -74,6 +82,17 @@ data <- data %>%
          recent_1yr_vacc=sum(time_since_vacc.roommate<=365,na.rm=T)/n,
          mean_time_vacc=mean(time_since_vacc.roommate,na.rm=T),
          last_season_flu=sum(last.season.flu,na.rm=T)/n,
+         last_season_flu_no_inclate=sum(last.season.flu[first<=min_flu],na.rm=T)/sum(first<=min_flu),
+         recentflu_1mo_vacc=sum(time_since_flu.roommate<=30,na.rm=T)/n,
+         recentflu_1mo_vacc_no_inclate=sum(time_since_flu.roommate[time_since_incarcerated>30]<=30,na.rm=T)/sum(time_since_incarcerated>30,na.rm=T),
+         recentflu_3mo_vacc=sum(time_since_flu.roommate<=91,na.rm=T)/n,
+         recentflu_3mo_vacc_no_inclate=sum(time_since_flu.roommate[time_since_incarcerated>91]<=91,na.rm=T)/sum(time_since_incarcerated>91,na.rm=T),
+         recentflu_6mo_vacc=sum(time_since_flu.roommate<=182,na.rm=T)/n,
+         recentflu_6mo_vacc_no_inclate=sum(time_since_flu.roommate[time_since_incarcerated>182]<=182,na.rm=T)/sum(time_since_incarcerated>182,na.rm=T),
+         recentflu_9mo_vacc=sum(time_since_flu.roommate<=273,na.rm=T)/n,
+         recentflu_9mo_vacc_no_inclate=sum(time_since_flu.roommate[time_since_incarcerated>273]<=273,na.rm=T)/sum(time_since_incarcerated>273,na.rm=T),
+         recentflu_1yr_vacc=sum(time_since_flu.roommate<=365,na.rm=T)/n,
+         recentflu_1yr_vacc_no_inclate=sum(time_since_flu.roommate[time_since_incarcerated>365]<=365,na.rm=T)/sum(time_since_incarcerated>365,na.rm=T),
          prop_prior_inf=mean(has_prior_inf.roommate),
          mean_time_inf=mean(time_since_inf.roommate,na.rm=T),
          recent_1mo_inf=sum(time_since_inf.roommate<=30,na.rm=T)/n,
@@ -91,17 +110,18 @@ data <- data %>%
 data <- data %>% group_by(ResidentId, test.Day) %>% 
   mutate_at(c("prop_bivalent_vacc","prop_ba12_inf","any_vacc", "boosted", "recent_1mo_vacc", "recent_3mo_vacc", "recent_6mo_vacc", "recent_1yr_vacc", "mean_time_vacc", 
               # "any_flu", 
-              "last_season_flu", 
-              # "recentflu_1mo_vacc", "recentflu_3mo_vacc", "recentflu_6mo_vacc", "recentflu_1yr_vacc", "mean_time_flu", 
+              "last_season_flu", "last_season_flu_no_inclate",
+              "recentflu_1mo_vacc", "recentflu_3mo_vacc", "recentflu_6mo_vacc", "recentflu_9mo_vacc", "recentflu_1yr_vacc", #"mean_time_flu", 
+              "recentflu_1mo_vacc_no_inclate", "recentflu_3mo_vacc_no_inclate", "recentflu_6mo_vacc_no_inclate", "recentflu_9mo_vacc_no_inclate", "recentflu_1yr_vacc_no_inclate", #"mean_time_flu", 
                  "prop_prior_inf", "recent_1mo_inf", "recent_3mo_inf", "recent_6mo_inf", "recent_1yr_inf", "mean_time_inf",
                  "prop_prior_infvacc", "mean_time_infvacc", "recent_1mo_infvacc", "recent_3mo_infvacc", "recent_6mo_infvacc", "recent_1yr_infvacc"),mean,na.rm=T)%>%
   summarise_all(first)
 data <- data %>% ungroup()
 
-data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may_nowindow-092226.csv")
+data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_dorm_may-101426.csv")
 
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daybuilding_may_30window_092526.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/matched_3-6daybuilding_may_nowindow-102126.csv")
 housing <- read_csv("D:/CCHCS_premium/st/indirects/spatial/resident-infection-vacc-may-032926.csv")
 
 housing <- housing %>% rename_with(function(x){paste0(x,".coresident")})
@@ -111,9 +131,9 @@ housing <- housing %>% rename("Coresident"="ResidentId.coresident",
                               "Institution"="Institution.coresident",
                               "BuildingId"="BuildingId.coresident")
 
-data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-3, max_Day=test.Day-3) %>% 
+data <- data %>% mutate(row_label=1:n(), min_Day=test.Day-6, max_Day=test.Day-3) %>% 
   rowwise() %>%
-  slice(rep(1, 1)) %>%
+  slice(rep(1, 4)) %>%
   group_by(row_label) %>%
   mutate(exp_date = seq(min_Day[1], max_Day[1], by = "days")) %>%
   ungroup() %>%
@@ -141,7 +161,18 @@ data <- data %>% left_join(housing, by=c("Institution", "BuildingId", "exp_date"
 data <- data %>% filter(Coresident!=ResidentId&Coresident!=Roommate)
 data <- data %>% left_join(vacc_influenza_period, by=c("Coresident"="ResidentId")) %>% group_by(ResidentId, test.Day, exp_date, Coresident)
 data <- data %>% mutate(last.season.flu=any(flu.date>=min_flu&flu.date<=max_flu))
-data <- data %>% distinct(ResidentId, test.Day, Coresident, exp_date, .keep_all = T)
+data <- data %>% mutate(flu.date=if_else(flu.date>exp_date, NA, flu.date)) %>% 
+  distinct(ResidentId, test.Day, exp_date, Coresident, flu.date, .keep_all = T)
+data <- data %>% arrange(desc(flu.date))
+data <- data %>% summarise_all(first)
+# data <- data %>% distinct(ResidentId, test.Day, Coresident, exp_date, .keep_all = T)
+data <- data %>% mutate(time_since_flu.coresident=difftime(exp_date, flu.date, units="days")%>%as.numeric())
+
+first_inc <- read_csv("D:/CCHCS_premium/st/indirects/spatial/housing_full_pandemic_051323-03182026.csv")
+first_inc<- first_inc%>%filter(!RoomId%>%is.na())%>%group_by(ResidentId)%>%summarise(first=min(Day))
+   
+data <- data_save_new %>% select(!first) %>% left_join(first_inc_new%>%select(ResidentId,first),by=c("Coresident"="ResidentId"))
+data <- data %>% mutate(time_since_incarcerated=difftime(exp_date,first,units="days")%>%as.numeric())
 
 data <- data %>% group_by(ResidentId, test.Day, exp_date) %>% filter(Coresident!=ResidentId&Coresident!=Roommate)
 data <- data %>%
@@ -162,12 +193,19 @@ data <- data %>%
          recent_1yr_vacc=sum(time_since_vacc.coresident<=365,na.rm=T)/n,
          mean_time_vacc=mean(time_since_vacc.coresident,na.rm=T),
          # any_flu=sum(!flu.date.effective.coresident%>%is.na())/n,
-         last_season_flu=sum(last.season.flu,na.rm=T)/n,
+         # last_season_flu=sum(last.season.flu,na.rm=T)/n,
+         # last_season_flu_no_inclate=sum(last.season.flu[first<=min_flu],na.rm=T)/sum(first<=min_flu),
          # recentflu_1mo_vacc=sum(time_since_flu.coresident<=30,na.rm=T)/n,
+         # recentflu_1mo_vacc_no_inclate=sum(time_since_flu.coresident[time_since_incarcerated>30]<=30,na.rm=T)/sum(time_since_incarcerated>30,na.rm=T),
          # recentflu_3mo_vacc=sum(time_since_flu.coresident<=91,na.rm=T)/n,
+         # recentflu_3mo_vacc_no_inclate=sum(time_since_flu.coresident[time_since_incarcerated>91]<=91,na.rm=T)/sum(time_since_incarcerated>91,na.rm=T),
          # recentflu_6mo_vacc=sum(time_since_flu.coresident<=182,na.rm=T)/n,
+         # recentflu_6mo_vacc_no_inclate=sum(time_since_flu.coresident[time_since_incarcerated>182]<=182,na.rm=T)/sum(time_since_incarcerated>182,na.rm=T),
+         # recentflu_9mo_vacc=sum(time_since_flu.coresident<=273,na.rm=T)/n,
+         # recentflu_9mo_vacc_no_inclate=sum(time_since_flu.coresident[time_since_incarcerated>273]<=273,na.rm=T)/sum(time_since_incarcerated>273,na.rm=T),
          # recentflu_1yr_vacc=sum(time_since_flu.coresident<=365,na.rm=T)/n,
-         # mean_time_flu=mean(time_since_flu.coresident,na.rm=T),
+         # recentflu_1yr_vacc_no_inclate=sum(time_since_flu.coresident[time_since_incarcerated>365]<=365,na.rm=T)/sum(time_since_incarcerated>365,na.rm=T),
+         # # mean_time_flu=mean(time_since_flu.coresident,na.rm=T),
          prop_prior_inf=mean(has_prior_inf.coresident),
          mean_time_inf=mean(time_since_inf.coresident,na.rm=T),
          recent_1mo_inf=sum(time_since_inf.coresident<=30,na.rm=T)/n,
@@ -184,8 +222,9 @@ data <- data %>%
 data <- data %>% group_by(ResidentId, test.Day) %>% 
   mutate_at(c("prop_bivalent_vacc","prop_ba12_inf","any_vacc", "boosted", "recent_1mo_vacc", "recent_2mo_vacc", "recent_3mo_vacc", "recent_4mo_vacc", "recent_5mo_vacc", "recent_6mo_vacc", "recent_1yr_vacc", "mean_time_vacc", 
               #"any_flu",
-              "last_season_flu", 
-              # "recentflu_1mo_vacc", "recentflu_3mo_vacc", "recentflu_6mo_vacc", "recentflu_1yr_vacc", "mean_time_flu", 
+              # "last_season_flu", "last_season_flu_no_inclate",
+              # "recentflu_1mo_vacc", "recentflu_3mo_vacc", "recentflu_6mo_vacc", "recentflu_9mo_vacc", "recentflu_1yr_vacc", #"mean_time_flu", 
+              # "recentflu_1mo_vacc_no_inclate", "recentflu_3mo_vacc_no_inclate", "recentflu_6mo_vacc_no_inclate", "recentflu_9mo_vacc_no_inclate", "recentflu_1yr_vacc_no_inclate", #"mean_time_flu", 
               "prop_prior_inf", "recent_1mo_inf", "recent_3mo_inf", "recent_6mo_inf", "recent_1yr_inf", "mean_time_inf",
               "prop_prior_infvacc", "mean_time_infvacc", "recent_1mo_infvacc", "recent_3mo_infvacc", "recent_6mo_infvacc", "recent_1yr_infvacc"),mean,na.rm=T)%>%
   summarise_all(first)
@@ -194,7 +233,7 @@ gc()
 
 # data <- data %>% left_join(data_res_summary)
 
-data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may_30window-100426.csv")
+data %>% write_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may_nowindow-102126.csv")
 
 
 data <- data %>% left_join(housing %>% select(!n), by=c("Institution", "BuildingId"))

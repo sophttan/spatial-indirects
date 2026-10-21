@@ -192,7 +192,7 @@ main%>%filter(grepl("vacc",x))%>%make_tbl(var)%>%
 # tables for sensitivity analyses of repeated measures 
 main<-read_csv(here::here("results/may/building/main_casecontrol_conditional.csv")) %>% filter(grepl("vacc",x))
 win30<-read_csv(here::here("results/may/building/30window_casecontrol_conditional.csv")) %>% filter(grepl("vacc",x))
-# nowin<-read_csv(here::here("results/may/building/nowindow_casecontrol_conditional.csv")) %>% filter(grepl("vacc",x))
+nowin<-read_csv(here::here("results/may/building/nowindow_casecontrol_conditional.csv")) %>% filter(grepl("vacc",x))
 
 var<-c(rep(c("Vaccine coverage 25-50%","Vaccine coverage 50+%"),2), c("Vaccine coverage 25-50%","Vaccine coverage 50-75%","Vaccine coverage 75+%"))
 main%>%filter(grepl("vacc",x))%>%make_tbl(var)%>%

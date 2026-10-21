@@ -8,7 +8,7 @@ library(survival)
 library(lmtest)
 library(sandwich)
 
-data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may-092526.csv")
+data <- read_csv("D:/CCHCS_premium/st/indirects/spatial/final_building_may_nowindow-102126.csv")
 data <- data %>% mutate(InstitutionBuildingID=paste0(Institution, "+", BuildingId))
 
 data <- data %>% mutate(any_vacc_cut = cut(any_vacc, seq(0,1,.25),right = F, include.lowest = T))
@@ -141,7 +141,7 @@ rownames(mo6)<-NULL
 cond_results <- rbind(mo1%>%mutate(analysis="1 month"), 
                       mo3%>%mutate(analysis="3 month"), 
                       mo6%>%mutate(analysis="6 month"))
-cond_results %>% write_csv(here::here("results/may/building/30window_casecontrol_conditional.csv"))
+cond_results %>% write_csv(here::here("results/may/building/nowindow_casecontrol_conditional.csv"))
 
 rownames(uncondmo1)<-NULL
 rownames(uncondmo3)<-NULL
@@ -210,17 +210,17 @@ cond_results %>% write_csv(here::here("results/may/building/main_casecontrol_con
 
 # flu logistic regression models
 data<-data%>%mutate(flu=last_season_flu*10)
-model <- clogit(case ~ recent_1mo_vacc + flu +
+model <- clogit(case ~ recent_1mo_vacc_cut_fix + flu +
                   prop_prior_inf + mean_time_month + n_mean + 
                   prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
 mo1<-format_results(model)
 
-model <- clogit(case ~ recent_3mo_vacc + last_season_flu + 
+model <- clogit(case ~ recent_3mo_vacc_cut_fix + flu + 
                   prop_prior_inf + mean_time_month + n_mean + 
                   prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
 mo3<-format_results(model)
 
-model <- clogit(case ~ recent_6mo_vacc + last_season_flu + 
+model <- clogit(case ~ recent_6mo_vacc_cut + flu + 
                   prop_prior_inf + mean_time_month + n_mean + 
                   prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
 mo6<-format_results(model)
@@ -232,6 +232,31 @@ cond_results <- rbind(mo1%>%mutate(analysis="1 month"),
                       mo3%>%mutate(analysis="3 month"), 
                       mo6%>%mutate(analysis="6 month"))
 cond_results %>% write_csv(here::here("results/may/building/main_casecontrol_conditional_seasonflu.csv"))
+
+
+
+model <- clogit(case ~ recent_1mo_vacc_cut_fix + recentflu_9mo_vacc_no_inclate +
+                  prop_prior_inf + mean_time_month + n_mean + 
+                  prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
+mo1<-format_results(model)
+
+model <- clogit(case ~ recent_3mo_vacc_cut_fix + recentflu_9mo_vacc_no_inclate + 
+                  prop_prior_inf + mean_time_month + n_mean + 
+                  prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
+mo3<-format_results(model)
+
+model <- clogit(case ~ recent_6mo_vacc_cut + recentflu_9mo_vacc_no_inclate + 
+                  prop_prior_inf + mean_time_month + n_mean + 
+                  prop_recent_inc + age + age.roommate + risk + risk.roommate + strata(group), data=data)
+mo6<-format_results(model)
+
+rownames(mo1)<-NULL
+rownames(mo3)<-NULL
+rownames(mo6)<-NULL
+cond_results <- rbind(mo1%>%mutate(analysis="1 month"), 
+                      mo3%>%mutate(analysis="3 month"), 
+                      mo6%>%mutate(analysis="6 month"))
+cond_results %>% write_csv(here::here("results/may/building/main_casecontrol_conditional_9moflu.csv"))
 
 
 # flu with no covid exposure
